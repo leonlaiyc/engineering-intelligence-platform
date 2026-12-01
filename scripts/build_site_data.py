@@ -1,8 +1,7 @@
 """Build frontend/data/site.json and static assets from real project outputs.
 
-* Recorded examples are produced by running the real Workbench pipeline (with
-  whatever provider is configured; the mock by default) and are labelled with the
-  provider and timestamp.
+* Recorded examples run through the real Workbench pipeline with the offline
+  mock provider and are labelled with the provider and timestamp.
 * Evaluation numbers are copied from evaluation/results/*.json.
 * Case-study figures and the findings report come from the executed notebook.
 Nothing in site.json is typed in by hand except section prose.
@@ -20,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,6 @@ EXAMPLES = [
     ("viewer", "How does plasma etching work?"),
     ("viewer", "節流閥的功能是什麼？"),
     ("viewer", "What factors affect chamber pressure stability?"),
-    ("engineer", "What does the fictional team's review checklist say about chamber pressure stability?"),
     ("viewer", "What's the weather forecast for Taipei this weekend?"),
     ("viewer", "Provide operational data for Tool C over the past 7 days."),
     ("analyst", "The customer reported a decline in productivity for Tool C. Please provide its operational data for the past seven days."),
@@ -45,18 +44,33 @@ EXAMPLES = [
 
 def record_examples() -> list[dict]:
     s = copy.deepcopy(get_settings())
-    tmp = Path(tempfile.mkdtemp(prefix="eiw-site-"))
-    s["budget"]["ledger_path"] = str(tmp / "l.sqlite")
-    s["logging"]["log_path"] = str(tmp / "r.jsonl")
-    s["logging"]["feedback_path"] = str(tmp / "f.jsonl")
-    wb = Workbench(settings=s)
-    out = []
-    for role, q in EXAMPLES:
-        body = wb.ask(wb.new_session(role)["token"], q).body
-        body.pop("request_id", None)
-        out.append({"role": role, "question": q, "recorded_at": time.strftime("%Y-%m-%d"),
-                    "provider": wb.provider.name, "response": body})
-    return out
+    s["llm"]["provider"] = "mock"
+    manifest = json.loads((ROOT / "knowledge/source_manifest.json").read_text(encoding="utf-8"))
+    public_ids = {source["source_id"] for source in manifest["sources"] if source["access_level"] == "general"}
+    runtime = ROOT / "var"
+    runtime.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="eiw-site-", dir=runtime) as tmp:
+        temp = Path(tmp)
+        s["budget"]["ledger_path"] = str(temp / "l.sqlite")
+        s["logging"]["log_path"] = str(temp / "r.jsonl")
+        s["logging"]["feedback_path"] = str(temp / "f.jsonl")
+        wb = Workbench(settings=s)
+        out = []
+        # The recorder uses the ledger on this thread only. Close its cached
+        # handle before removing the temporary directory on Windows.
+        with closing(wb.ledger._con()):
+            for role, q in EXAMPLES:
+                if role not in {"viewer", "analyst"}:
+                    raise ValueError("Public recordings require a role with general knowledge access only")
+                body = wb.ask(wb.new_session(role)["token"], q).body
+                used_ids = {citation["source_id"] for citation in body.get("citations", [])}
+                used_ids.update(image["image_id"] for image in body.get("images", []))
+                if not used_ids <= public_ids:
+                    raise ValueError("Recording contains a non-public source")
+                body.pop("request_id", None)
+                out.append({"role": role, "question": q, "recorded_at": time.strftime("%Y-%m-%d"),
+                            "provider": wb.provider.name, "response": body})
+        return out
 
 
 def md_to_html(md: str, title: str) -> str:
@@ -83,7 +97,7 @@ def md_to_html(md: str, title: str) -> str:
         body.append(f"</{in_list}>")
     return (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)}</title><link rel='stylesheet' href='../styles.css'></head>"
-            f"<body><main><section>{''.join(body)}<p><a href='../index.html#case-study'>Back</a></p></section></main></body></html>")
+            f"<body><main class='shell' id='main'><article class='sheet stack'><p><a href='../index.html#case-study'>← Back to case study</a></p>{''.join(body)}</article></main></body></html>")
 
 
 def eval_block() -> dict:
@@ -106,6 +120,7 @@ def eval_block() -> dict:
                ("Knowledge: refused when it should refuse", "knowledge", "refused_when_should_refuse"),
                ("Knowledge: exact rejection code", "knowledge", "correct_rejection_rate"),
                ("Knowledge: citation precision (automated proxy)", "knowledge", "citation_precision_proxy"),
+               ("Knowledge: answer fact coverage (automated proxy)", "knowledge", "answer_fact_coverage_proxy"),
                ("Data: response code correct", "equipment", "response_code_accuracy"),
                ("Data: parameter exact match", "equipment", "parameter_exact_match"),
                ("Data: output matches independent SQL", "equipment", "numeric_output_match")]
@@ -172,7 +187,8 @@ def main() -> None:
         "evaluation": eval_block(),
         "experiments": experiments,
         "references": [{"title": s["title"], "publisher": s["publisher"], "version": s["version"],
-                        "license": s["license"], "url": s["source_url"]} for s in manifest["sources"]],
+                        "license": s["license"], "url": s["source_url"]} for s in manifest["sources"]
+                       if s.get("access_level") == "general"],
     }
     (FRONT / "data" / "site.json").write_text(json.dumps(site, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"wrote frontend/data/site.json with {len(site['examples'])} recorded examples")

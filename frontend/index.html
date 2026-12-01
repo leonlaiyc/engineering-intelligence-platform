@@ -1,130 +1,25 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Equipment Investigation Workbench</title>
-  <meta name="description" content="An AI-enabled workbench for reliable engineering knowledge retrieval, equipment data exploration, and reproducible equipment performance investigations.">
-  <link rel="stylesheet" href="styles.css">
-  <script src="config.js"></script>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8" defer></script>
-  <script src="app.js" defer></script>
+  <meta name="description" content="Explore engineering evidence, synthetic equipment data, and a reproducible Tool C productivity investigation.">
+  <title>Engineering Intelligence Platform</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
-<a class="skip" href="#demo" data-i18n="skip">Skip to the live demo</a>
-<header class="top">
-  <div class="inner">
-    <div class="brand">Equipment Investigation Workbench
-      <small data-i18n="tagline">Knowledge retrieval, equipment data and reproducible investigations</small></div>
-    <nav class="sections" aria-label="Sections">
-      <a href="#overview" data-i18n="nav.overview">Overview</a>
-      <a href="#demo" data-i18n="nav.demo">Live demo</a>
-      <a href="#case-study" data-i18n="nav.case">Case study</a>
-      <a href="#architecture" data-i18n="nav.arch">Architecture</a>
-      <a href="#evaluation" data-i18n="nav.eval">Evaluation</a>
-      <a href="#improvement" data-i18n="nav.improve">Improvement</a>
-      <a href="#references" data-i18n="nav.refs">References</a>
-    </nav>
-    <label class="lang-switch"><span class="visually-hidden">Interface language</span>
-      <select id="ui-lang" aria-label="Interface language">
-        <option value="en">English</option><option value="zh-Hant">繁體中文</option>
-      </select></label>
-  </div>
-</header>
-
-<main>
-  <div id="status-banner" class="banner info" role="status" aria-live="polite" hidden></div>
-
-  <section id="overview" aria-labelledby="h-overview">
-    <h2 id="h-overview" data-i18n="overview.title">Project overview</h2>
-    <p class="lead" data-i18n="overview.lead">Two focused assistants and one human-led analysis, built to show the full lifecycle: data, retrieval, authorization, cost control, evaluation and improvement.</p>
-    <div class="charts2">
-      <div class="panel">
-        <h3 data-i18n="f1.title">Function 1 · Engineering Knowledge Assistant</h3>
-        <p data-i18n="f1.body">Answers four questions about plasma etching and chamber pressure control with citations to retrieved, authorised evidence (RAG). If the evidence is not enough, it says so.</p>
-      </div>
-      <div class="panel">
-        <h3 data-i18n="f2.title">Function 2 · Equipment Data Assistant</h3>
-        <p data-i18n="f2.body">"Provide operational data for Tool X over the past N days." Returns a validated data package computed by Python and SQL. It stops at trustworthy data and does not claim root causes.</p>
-      </div>
+  <a class="skip" href="#main" id="skip">Skip to main content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#overview" class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Engineering Intelligence<br>Platform</span></a>
+      <nav id="nav" aria-label="Main navigation"></nav>
+      <label class="ui-language"><span class="sr" id="ui-label">Interface language</span><select id="ui-lang"><option value="en">English</option><option value="zh-Hant">繁體中文</option></select></label>
     </div>
-    <p><span class="tag synthetic">Synthetic data</span> <span data-i18n="overview.synthetic">All equipment data in this demo is generated. Public documents keep their original publishers and licences.</span></p>
-  </section>
-
-  <section id="demo" aria-labelledby="h-demo">
-    <h2 id="h-demo" data-i18n="demo.title">Live demo</h2>
-    <p class="lead" data-i18n="demo.lead">Pick a sandbox role, ask a question or click a suggestion. Roles demonstrate access control; they are not real accounts.</p>
-    <div class="demo-grid">
-      <div class="panel" aria-label="Request settings">
-        <label for="role" data-i18n="demo.role">Sandbox role</label>
-        <select id="role">
-          <option value="viewer">Viewer</option><option value="engineer">Engineer</option><option value="analyst">Analyst</option>
-        </select>
-        <div id="role-desc" class="role-card"></div>
-        <label for="out-lang" data-i18n="demo.outlang">Answer language</label>
-        <select id="out-lang">
-          <option value="auto" data-i18n="lang.auto">Auto (match question)</option>
-          <option value="en">English</option><option value="zh-Hant">繁體中文</option>
-        </select>
-        <label for="question" data-i18n="demo.question">Question</label>
-        <textarea id="question" maxlength="500" aria-describedby="q-hint"></textarea>
-        <div id="q-hint" class="hint" data-i18n="demo.hint">Up to 500 characters. English, 繁體中文 or mixed.</div>
-        <div class="row" style="margin-top:10px">
-          <button id="ask" type="button" data-i18n="demo.ask">Ask</button>
-          <button id="clear" type="button" class="secondary" data-i18n="demo.clear">Clear</button>
-        </div>
-        <div class="suggest" id="suggestions" aria-label="Suggested questions"></div>
-        <div class="quota" id="quota" aria-live="polite"></div>
-      </div>
-      <div class="panel response" id="response" aria-live="polite" aria-busy="false">
-        <div class="empty" data-i18n="demo.empty">Responses appear here.</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="case-study" aria-labelledby="h-case">
-    <h2 id="h-case" data-i18n="case.title">Analytics case study</h2>
-    <p class="lead" data-i18n="case.lead">"The customer reported a decline in productivity for Tool C over the past seven days." A parameterised notebook takes the Function 2 data package through six Given → Use → To steps. This is a human-led analysis, not a third assistant.</p>
-    <ol class="steps" id="case-steps"></ol>
-    <div class="figs" id="case-figs"></div>
-    <div id="case-findings"></div>
-  </section>
-
-  <section id="architecture" aria-labelledby="h-arch">
-    <h2 id="h-arch" data-i18n="arch.title">System architecture</h2>
-    <p class="lead" data-i18n="arch.lead">One FastAPI backend, two service modules, deterministic checks before any paid call.</p>
-<pre class="arch" aria-label="Request flow">
-Request -> input validation -> signed session token -> rate limit -> intent (rules + local embeddings)
-        -> function authorisation -> parameter validation
-   Knowledge: scope check -> retrieval over AUTHORISED chunks only -> evidence sufficiency
-              -> budget reservation (atomic, SQLite) -> LLM provider -> citation validation
-   Equipment: fixed SQL templates -> pandas statistics -> data quality checks -> deterministic package
-        -> response + structured log (no full text by default)
-</pre>
-    <div id="arch-facts"></div>
-  </section>
-
-  <section id="evaluation" aria-labelledby="h-eval">
-    <h2 id="h-eval" data-i18n="eval.title">Evaluation results</h2>
-    <p class="lead" data-i18n="eval.lead">Small, hand-labelled case set (36 cases) split into development and held-out cases. Counts are shown instead of percentages because the samples are small.</p>
-    <div id="eval-tables"></div>
-  </section>
-
-  <section id="improvement" aria-labelledby="h-improve">
-    <h2 id="h-improve" data-i18n="improve.title">Continuous improvement</h2>
-    <p class="lead" data-i18n="improve.lead">Every change starts from an observed failure and is compared against the baseline on development cases only.</p>
-    <div id="experiments"></div>
-  </section>
-
-  <section id="references" aria-labelledby="h-refs">
-    <h2 id="h-refs" data-i18n="refs.title">References</h2>
-    <p class="lead" data-i18n="refs.lead">Knowledge sources, versions and licences. Publicly accessible does not mean freely redistributable; see the manifest for decisions.</p>
-    <div id="refs"></div>
-  </section>
-</main>
-<footer>
-  <span data-i18n="footer">Portfolio demo. Not affiliated with any equipment vendor. Synthetic equipment data; not validated in a real fab.</span>
-  · <a href="static-demo.html" data-i18n="footer.static">Recorded examples</a>
-</footer>
+  </header>
+  <main class="shell" id="main" tabindex="-1">
+    <noscript>This interactive demo requires JavaScript. <a href="./case-study/report.html">Open the customer findings report</a>.</noscript>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><span>Engineering Intelligence Platform</span><span id="footer-note">Synthetic equipment data · Local demo</span><a href="https://github.com/leonlaiyc/engineering-intelligence-platform">GitHub ↗</a></div></footer>
 </body>
 </html>
