@@ -75,8 +75,7 @@ class Ledger:
         self.limits = limits
         self.clock = clock
         self._local = threading.local()
-        with self._tx() as con:
-            con.executescript(SCHEMA)
+        self._con().executescript(SCHEMA)   # executescript manages its own transaction
 
     def _con(self) -> sqlite3.Connection:
         con = getattr(self._local, "con", None)

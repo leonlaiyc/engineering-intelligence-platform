@@ -1,0 +1,25 @@
+{
+  "index_version": "kb-index-v1",
+  "embedding_backend": "fastembed",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "dim": 384,
+  "chunk_size_words": 160,
+  "chunk_overlap_words": 40,
+  "n_chunks": 86,
+  "n_chunks_by_access_level": {
+    "general": 81,
+    "restricted": 5
+  },
+  "sources": [
+    "IMG-PRESSURE-LOOP",
+    "IMG-RIE-DIAGRAM",
+    "IMG-SYN-RESTRICTED-TREND",
+    "PAT-US5758680",
+    "SYN-RESTRICTED-NOTE-01",
+    "WIKI-PE",
+    "WIKI-RIE"
+  ],
+  "built_at": "2026-12-01T16:46:22",
+  "embed_seconds": 3.07,
+  "content_hash": "0475801bf6c912b680572883153b4c0dd319fdb48c5fe0c4c5bca7124f02be6f"
+}

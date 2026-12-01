@@ -1,0 +1,12 @@
+.venv
+.git
+.cache
+var
+data/*.sqlite
+knowledge/raw
+knowledge/index_exp
+evaluation
+analytics
+docs
+tests
+**/__pycache__

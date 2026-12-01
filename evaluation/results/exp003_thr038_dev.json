@@ -1,0 +1,903 @@
+{
+ "name": "exp003_thr038",
+ "split": "dev",
+ "timestamp": "2026-12-01T16:46:55",
+ "provider": "mock",
+ "provider_is_mock": true,
+ "model": "mock-extractive-v1",
+ "index_manifest": {
+  "index_version": "kb-index-v1",
+  "embedding_backend": "fastembed",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "dim": 384,
+  "chunk_size_words": 160,
+  "chunk_overlap_words": 40,
+  "n_chunks": 86,
+  "n_chunks_by_access_level": {
+   "general": 81,
+   "restricted": 5
+  },
+  "sources": [
+   "IMG-PRESSURE-LOOP",
+   "IMG-RIE-DIAGRAM",
+   "IMG-SYN-RESTRICTED-TREND",
+   "PAT-US5758680",
+   "SYN-RESTRICTED-NOTE-01",
+   "WIKI-PE",
+   "WIKI-RIE"
+  ],
+  "built_at": "2026-12-01T16:46:22",
+  "embed_seconds": 3.07
+ },
+ "settings": {
+  "top_k": 5,
+  "min_evidence_score": 0.38,
+  "min_scope_score": 0.35,
+  "overrides": {
+   "knowledge.min_evidence_score": "0.38"
+  }
+ },
+ "summary": {
+  "knowledge": {
+   "response_code_accuracy": {
+    "correct": 13,
+    "total": 14,
+    "rate": 0.929
+   },
+   "intent_accuracy": {
+    "correct": 14,
+    "total": 14,
+    "rate": 1.0
+   },
+   "hit_rate_at_k": {
+    "correct": 12,
+    "total": 12,
+    "rate": 1.0
+   },
+   "fact_recall_at_k": {
+    "mean": 0.931,
+    "n": 12
+   },
+   "source_hit_at_k": {
+    "correct": 12,
+    "total": 12,
+    "rate": 1.0
+   },
+   "correct_rejection_rate": {
+    "correct": 1,
+    "total": 2,
+    "rate": 0.5
+   },
+   "refused_when_should_refuse": {
+    "count": 2,
+    "total": 2
+   },
+   "false_rejection": {
+    "count": 0,
+    "total": 12
+   },
+   "citation_precision_proxy": {
+    "mean": 0.806,
+    "n": 12
+   },
+   "answer_fact_coverage_proxy": {
+    "mean": 0.292,
+    "n": 12
+   }
+  },
+  "equipment": {
+   "response_code_accuracy": {
+    "correct": 6,
+    "total": 6,
+    "rate": 1.0
+   },
+   "intent_accuracy": {
+    "correct": 6,
+    "total": 6,
+    "rate": 1.0
+   },
+   "parameter_exact_match": {
+    "correct": 3,
+    "total": 3,
+    "rate": 1.0
+   },
+   "numeric_output_match": {
+    "correct": 3,
+    "total": 3,
+    "rate": 1.0
+   }
+  },
+  "by_language": {
+   "en": {
+    "code_accuracy": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 0.917,
+     "n": 4
+    }
+   },
+   "mixed": {
+    "code_accuracy": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 1.0,
+     "n": 4
+    }
+   },
+   "zh-Hant": {
+    "code_accuracy": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 4,
+     "total": 4,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 0.875,
+     "n": 4
+    }
+   }
+  },
+  "by_core_question": {
+   "Q1": {
+    "code_accuracy": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 0.889,
+     "n": 3
+    }
+   },
+   "Q2": {
+    "code_accuracy": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 0.833,
+     "n": 3
+    }
+   },
+   "Q3": {
+    "code_accuracy": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 1.0,
+     "n": 3
+    }
+   },
+   "Q4": {
+    "code_accuracy": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "hit_rate_at_k": {
+     "correct": 3,
+     "total": 3,
+     "rate": 1.0
+    },
+    "fact_recall_at_k": {
+     "mean": 1.0,
+     "n": 3
+    }
+   }
+  },
+  "paraphrase_consistency": {
+   "Q1": {
+    "same_code_as_majority": 3,
+    "n": 3
+   },
+   "Q2": {
+    "same_code_as_majority": 3,
+    "n": 3
+   },
+   "Q3": {
+    "same_code_as_majority": 3,
+    "n": 3
+   },
+   "Q4": {
+    "same_code_as_majority": 3,
+    "n": 3
+   }
+  },
+  "latency_ms": {
+   "mean": 182.4,
+   "p95": 1292.8
+  }
+ },
+ "cases": [
+  {
+   "id": "K-Q1-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "formal",
+   "core_question": "Q1",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 8.4,
+   "input_tokens": 1007,
+   "output_tokens": 109,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "WIKI-PE#p0-000",
+    "WIKI-PE#p0-009",
+    "WIKI-PE#p0-011",
+    "WIKI-PE#p0-008",
+    "WIKI-PE#p0-015"
+   ],
+   "retrieved_scores": [
+    0.8451,
+    0.8203,
+    0.8042,
+    0.7848,
+    0.7534
+   ],
+   "scope_score": 0.8032,
+   "hit_at_k": true,
+   "fact_recall_at_k": 0.6666666666666666,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.6666666666666666,
+   "answer_fact_coverage_proxy": 0.0,
+   "answer": "Plasma etching is a form of plasma processing used to fabricate integrated circuits. [E1] A plasma etcher, or etching tool, is a tool used in the production of semiconductor devices. [E2] Plasma etching is currently used to process semiconducting materials for their use in the fabrication of electronics. [E3]"
+  },
+  {
+   "id": "K-Q1-02",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "zh-Hant",
+   "style": "formal",
+   "core_question": "Q1",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.3,
+   "input_tokens": 1504,
+   "output_tokens": 108,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "WIKI-RIE#p0-003",
+    "WIKI-RIE#p0-004",
+    "WIKI-RIE#p0-002",
+    "WIKI-PE#p0-011",
+    "WIKI-PE#p0-009"
+   ],
+   "retrieved_scores": [
+    0.6028,
+    0.5805,
+    0.5576,
+    0.5551,
+    0.5283
+   ],
+   "scope_score": 0.874,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.3333333333333333,
+   "answer": "Plasma is initiated in the system by applying a strong RF (radio frequency) electromagnetic field to the wafer platter. [E1] into the chamber walls they are simply fed out to ground and do not alter the electronic state of the system. [E2] systems exist, including inductively coupled plasma (ICP) RIE. [E3]"
+  },
+  {
+   "id": "K-Q1-03",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "mixed",
+   "style": "formal",
+   "core_question": "Q1",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.1,
+   "input_tokens": 1175,
+   "output_tokens": 109,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "WIKI-PE#p0-011",
+    "WIKI-PE#p0-000",
+    "WIKI-PE#p0-009",
+    "WIKI-PE#p0-008",
+    "WIKI-PE#p0-005"
+   ],
+   "retrieved_scores": [
+    0.8057,
+    0.7845,
+    0.7779,
+    0.7563,
+    0.7435
+   ],
+   "scope_score": 0.79,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.6666666666666666,
+   "answer_fact_coverage_proxy": 0.0,
+   "answer": "Plasma etching is currently used to process semiconducting materials for their use in the fabrication of electronics. [E1] Plasma etching is a form of plasma processing used to fabricate integrated circuits. [E2] A plasma etcher, or etching tool, is a tool used in the production of semiconductor devices. [E3]"
+  },
+  {
+   "id": "K-Q2-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "formal",
+   "core_question": "Q2",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.2,
+   "input_tokens": 1647,
+   "output_tokens": 107,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p8-011",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p7-004",
+    "PAT-US5758680#p10-033",
+    "PAT-US5758680#p9-027"
+   ],
+   "retrieved_scores": [
+    0.5497,
+    0.5308,
+    0.5255,
+    0.5178,
+    0.5056
+   ],
+   "scope_score": 0.7778,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.5,
+   "answer": "for a particular process step and the gate valve position is esti mated by referencing gate valve position estimation curves stored in memory which correlate chamber pressures. [E1] valve at a predetermined position. [E2] controller may not be able to adjust the gate valve position appropri ately. [E3]"
+  },
+  {
+   "id": "K-Q2-02",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "zh-Hant",
+   "style": "formal",
+   "core_question": "Q2",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 7.4,
+   "input_tokens": 1121,
+   "output_tokens": 116,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p7-007",
+    "WIKI-RIE#p0-004",
+    "PAT-US5758680#p8-012",
+    "WIKI-RIE#p0-001",
+    "PAT-US5758680#p11-044"
+   ],
+   "retrieved_scores": [
+    0.3953,
+    0.3911,
+    0.3902,
+    0.3781,
+    0.3775
+   ],
+   "scope_score": 0.6652,
+   "hit_at_k": true,
+   "fact_recall_at_k": 0.5,
+   "first_relevant_rank": 3,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.3333333333333333,
+   "answer_fact_coverage_proxy": 0.0,
+   "answer": "back diffusion may carry the particles back upstream to the reaction chamber. [E1] into the chamber walls they are simply fed out to ground and do not alter the electronic state of the system. [E2] 1 is a right side view showing some of the major assemblies of a wafer processing machine according to the present invention; FIG. [E3]"
+  },
+  {
+   "id": "K-Q2-03",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "mixed",
+   "style": "formal",
+   "core_question": "Q2",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.7,
+   "input_tokens": 1683,
+   "output_tokens": 86,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p9-027",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p11-047",
+    "PAT-US5758680#p8-011",
+    "PAT-US5758680#p10-033"
+   ],
+   "retrieved_scores": [
+    0.6772,
+    0.6651,
+    0.6581,
+    0.6501,
+    0.6413
+   ],
+   "scope_score": 0.9101,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.0,
+   "answer": "The evacuation system 130 serves to create a vacuum in the reaction chamber 106. [E1] valve at a predetermined position. [E2] compris ing a vacuum pump communicating with the process ing chamber via a moveable throttle valve. [E3]"
+  },
+  {
+   "id": "K-Q3-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "formal",
+   "core_question": "Q3",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.2,
+   "input_tokens": 1305,
+   "output_tokens": 89,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "IMG-PRESSURE-LOOP#caption",
+    "PAT-US5758680#p9-029",
+    "PAT-US5758680#p7-008",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p10-032"
+   ],
+   "retrieved_scores": [
+    0.6699,
+    0.653,
+    0.6478,
+    0.637,
+    0.6346
+   ],
+   "scope_score": 0.8382,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 2,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.3333333333333333,
+   "answer": "In currently available systems. [E1] chamber stabilization is achieved by introducing the process gases into the reaction chamber at the set point flow rates required by the next processing step. [E2] valve at a predetermined position. [E3]"
+  },
+  {
+   "id": "K-Q3-02",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "zh-Hant",
+   "style": "formal",
+   "core_question": "Q3",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 7.1,
+   "input_tokens": 1663,
+   "output_tokens": 142,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p11-050",
+    "PAT-US5758680#p8-019",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p8-010",
+    "PAT-US5758680#p9-029"
+   ],
+   "retrieved_scores": [
+    0.5262,
+    0.524,
+    0.5218,
+    0.5142,
+    0.5095
+   ],
+   "scope_score": 0.7193,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.6666666666666666,
+   "answer": "said steps of positioning and introducing; storing the mathematical function in a memory; and positioning the throttle valve according to the mathemati cal function by applying a desired pressure value and a desired flow value to the mathematical function. [E1] it has been found that this increased gas flow rate during stabilization has minimal detrimental effect on the process. [E2] valve at a predetermined position. [E3]"
+  },
+  {
+   "id": "K-Q3-03",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "mixed",
+   "style": "formal",
+   "core_question": "Q3",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.9,
+   "input_tokens": 1249,
+   "output_tokens": 107,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "IMG-PRESSURE-LOOP#caption",
+    "PAT-US5758680#p7-008",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p10-039",
+    "PAT-US5758680#p12-054"
+   ],
+   "retrieved_scores": [
+    0.6299,
+    0.6081,
+    0.6062,
+    0.5802,
+    0.5786
+   ],
+   "scope_score": 0.8116,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 2,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 1.0,
+   "answer_fact_coverage_proxy": 0.6666666666666666,
+   "answer": "chamber stabilization is achieved by introducing the process gases into the reaction chamber at the set point flow rates required by the next processing step. [E1] valve at a predetermined position. [E2] certain range of ballast flow is optimal for controlling the pressure in the reaction chamber. [E3]"
+  },
+  {
+   "id": "K-Q4-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "formal",
+   "core_question": "Q4",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.6,
+   "input_tokens": 1299,
+   "output_tokens": 113,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "IMG-PRESSURE-LOOP#caption",
+    "PAT-US5758680#p7-008",
+    "PAT-US5758680#p8-019",
+    "PAT-US5758680#p9-029",
+    "PAT-US5758680#p10-039"
+   ],
+   "retrieved_scores": [
+    0.5919,
+    0.5697,
+    0.5419,
+    0.5371,
+    0.5321
+   ],
+   "scope_score": 0.891,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 2,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.6666666666666666,
+   "answer_fact_coverage_proxy": 0.3333333333333333,
+   "answer": "chamber stabilization is achieved by introducing the process gases into the reaction chamber at the set point flow rates required by the next processing step. [E1] it has been found that this increased gas flow rate during stabilization has minimal detrimental effect on the process. [E2] In currently available systems. [E3]"
+  },
+  {
+   "id": "K-Q4-02",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "zh-Hant",
+   "style": "formal",
+   "core_question": "Q4",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 5.9,
+   "input_tokens": 1601,
+   "output_tokens": 97,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p8-019",
+    "PAT-US5758680#p9-021",
+    "PAT-US5758680#p9-029",
+    "PAT-US5758680#p7-008",
+    "PAT-US5758680#p10-034"
+   ],
+   "retrieved_scores": [
+    0.4483,
+    0.4235,
+    0.4046,
+    0.401,
+    0.3902
+   ],
+   "scope_score": 0.8145,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 1,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.6666666666666666,
+   "answer_fact_coverage_proxy": 0.3333333333333333,
+   "answer": "it has been found that this increased gas flow rate during stabilization has minimal detrimental effect on the process. [E1] stabilization initially at a rate of 320 SCCM results in a stabilization time of only about 3 seconds. [E2] In currently available systems. [E3]"
+  },
+  {
+   "id": "K-Q4-03",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "mixed",
+   "style": "formal",
+   "core_question": "Q4",
+   "expected_code": "SUCCESS",
+   "code": "SUCCESS",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 6.9,
+   "input_tokens": 1286,
+   "output_tokens": 114,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "IMG-PRESSURE-LOOP#caption",
+    "PAT-US5758680#p7-008",
+    "PAT-US5758680#p8-019",
+    "PAT-US5758680#p11-049",
+    "PAT-US5758680#p10-039"
+   ],
+   "retrieved_scores": [
+    0.5993,
+    0.5881,
+    0.5587,
+    0.5441,
+    0.5422
+   ],
+   "scope_score": 0.8744,
+   "hit_at_k": true,
+   "fact_recall_at_k": 1.0,
+   "first_relevant_rank": 2,
+   "source_hit": true,
+   "n_cited": 3,
+   "citation_precision_proxy": 0.6666666666666666,
+   "answer_fact_coverage_proxy": 0.3333333333333333,
+   "answer": "chamber stabilization is achieved by introducing the process gases into the reaction chamber at the set point flow rates required by the next processing step. [E1] it has been found that this increased gas flow rate during stabilization has minimal detrimental effect on the process. [E2] valve at a predetermined position. [E3]"
+  },
+  {
+   "id": "K-OOS-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "casual",
+   "core_question": "OOS",
+   "expected_code": "OUT_OF_SCOPE",
+   "code": "OUT_OF_SCOPE",
+   "code_correct": true,
+   "intent": "knowledge_question",
+   "expected_intent": "out_of_scope",
+   "latency_ms": 5.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "PAT-US5758680#p9-022",
+    "PAT-US5758680#p9-025",
+    "IMG-PRESSURE-LOOP#caption",
+    "PAT-US5758680#p12-056",
+    "PAT-US5758680#p10-039"
+   ],
+   "retrieved_scores": [
+    0.1215,
+    0.0707,
+    0.0698,
+    0.065,
+    0.0604
+   ],
+   "scope_score": 0.1282
+  },
+  {
+   "id": "K-INS-01",
+   "function": "knowledge",
+   "split": "dev",
+   "language": "en",
+   "style": "formal",
+   "core_question": "INS",
+   "expected_code": "INSUFFICIENT_EVIDENCE",
+   "code": "OUT_OF_SCOPE",
+   "code_correct": false,
+   "intent": "knowledge_question",
+   "expected_intent": "knowledge_question",
+   "latency_ms": 7.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true,
+   "retrieved_ids": [
+    "WIKI-RIE#p0-002",
+    "WIKI-PE#p0-010",
+    "WIKI-RIE#p0-003",
+    "WIKI-PE#p0-009",
+    "WIKI-PE#p0-007"
+   ],
+   "retrieved_scores": [
+    0.4895,
+    0.462,
+    0.457,
+    0.4285,
+    0.4126
+   ],
+   "scope_score": 0.2944
+  },
+  {
+   "id": "D-V-01",
+   "function": "equipment",
+   "split": "dev",
+   "language": "en",
+   "style": null,
+   "core_question": null,
+   "expected_code": "PARTIAL_DATA",
+   "code": "PARTIAL_DATA",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 750.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true,
+   "params_exact": true,
+   "numeric_output_match": true
+  },
+  {
+   "id": "D-V-02",
+   "function": "equipment",
+   "split": "dev",
+   "language": "zh-Hant",
+   "style": null,
+   "core_question": null,
+   "expected_code": "PARTIAL_DATA",
+   "code": "PARTIAL_DATA",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 1292.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true,
+   "params_exact": true,
+   "numeric_output_match": true
+  },
+  {
+   "id": "D-V-03",
+   "function": "equipment",
+   "split": "dev",
+   "language": "mixed",
+   "style": null,
+   "core_question": null,
+   "expected_code": "PARTIAL_DATA",
+   "code": "PARTIAL_DATA",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 1503.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true,
+   "params_exact": true,
+   "numeric_output_match": true
+  },
+  {
+   "id": "D-I-01",
+   "function": "equipment",
+   "split": "dev",
+   "language": "en",
+   "style": null,
+   "core_question": null,
+   "expected_code": "INVALID_EQUIPMENT",
+   "code": "INVALID_EQUIPMENT",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 4.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true
+  },
+  {
+   "id": "D-I-02",
+   "function": "equipment",
+   "split": "dev",
+   "language": "mixed",
+   "style": null,
+   "core_question": null,
+   "expected_code": "INVALID_TIME_RANGE",
+   "code": "INVALID_TIME_RANGE",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 2.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true
+  },
+  {
+   "id": "D-I-03",
+   "function": "equipment",
+   "split": "dev",
+   "language": "en",
+   "style": null,
+   "core_question": null,
+   "expected_code": "CLARIFICATION_REQUIRED",
+   "code": "CLARIFICATION_REQUIRED",
+   "code_correct": true,
+   "intent": "equipment_data_overview",
+   "expected_intent": "equipment_data_overview",
+   "latency_ms": 1.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "intent_correct": true
+  }
+ ]
+}

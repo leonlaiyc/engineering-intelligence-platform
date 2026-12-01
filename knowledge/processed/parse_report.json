@@ -1,0 +1,41 @@
+[
+  {
+    "source_id": "WIKI-RIE",
+    "sections": 3,
+    "words": 591,
+    "issues": [],
+    "repairs": {}
+  },
+  {
+    "source_id": "WIKI-PE",
+    "sections": 12,
+    "words": 1233,
+    "issues": [],
+    "repairs": {}
+  },
+  {
+    "source_id": "PAT-US5758680",
+    "sections": 10,
+    "words": 6159,
+    "issues": [
+      "page 1: skipped (front page OCR interleaves columns; abstract not recoverable)",
+      "page 2: skipped (drawing sheet, 80 chars)",
+      "page 3: skipped (drawing sheet, 55 chars)",
+      "page 4: skipped (drawing sheet, 0 chars)",
+      "page 5: skipped (drawing sheet, 228 chars)",
+      "page 6: skipped (drawing sheet, 0 chars)",
+      "2 '?' tokens left unresolved"
+    ],
+    "repairs": {
+      "ligature_repaired": 131,
+      "ligature_unresolved": 2
+    }
+  },
+  {
+    "source_id": "SYN-RESTRICTED-NOTE-01",
+    "sections": 4,
+    "words": 221,
+    "issues": [],
+    "repairs": {}
+  }
+]

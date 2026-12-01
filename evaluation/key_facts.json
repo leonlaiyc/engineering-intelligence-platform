@@ -1,0 +1,16 @@
+{
+  "_note": "Hand-written evidence facts per core question. A retrieved chunk counts as relevant to a fact when it comes from one of the fact's sources AND matches its pattern (case-insensitive regex). Patterns were written by reading the parsed sources (knowledge/processed/sections.jsonl), before any retrieval tuning. They are deliberately independent of chunk boundaries.",
+  "facts": {
+    "F1a": {"question": "Q1", "statement": "An RF field ionises the process gas and creates a plasma.", "sources": ["WIKI-RIE", "WIKI-PE"], "pattern": "(RF|radio frequency).{0,200}plasma|plasma.{0,200}(RF|radio frequency)"},
+    "F1b": {"question": "Q1", "statement": "Ions are accelerated toward the wafer surface (self-bias) and bombard / react with it.", "sources": ["WIKI-RIE", "WIKI-PE"], "pattern": "ions?.{0,120}(accelerat|toward|bombard|drift)|(negative|self).{0,20}bias"},
+    "F1c": {"question": "Q1", "statement": "Reactive species react chemically with the surface and form volatile products that are pumped away.", "sources": ["WIKI-RIE", "WIKI-PE"], "pattern": "volatile|react(s|ive)? chemically|chemical(ly)? react"},
+    "F2a": {"question": "Q2", "statement": "A throttling valve (e.g. a gate valve) between the chamber and the pump regulates the gas flow from the chamber to the pump.", "sources": ["PAT-US5758680"], "pattern": "(gate|throttl\\w*) valve.{0,200}(pump|throttl|flow)|throttl\\w* (the )?(gas )?flow|(butterfly|vane|iris)"},
+    "F2b": {"question": "Q2", "statement": "A pressure controller moves the valve position using pressure readings to keep the chamber at the setpoint.", "sources": ["PAT-US5758680"], "pattern": "(pressure controller|controller).{0,200}(valve|position)|valve position"},
+    "F3a": {"question": "Q3", "statement": "Chamber pressure is measured (e.g. by a manometer) and compared with the recipe setpoint.", "sources": ["PAT-US5758680"], "pattern": "manometer|set ?point"},
+    "F3b": {"question": "Q3", "statement": "Pressure is adjusted by changing the exhaust conductance (valve position / exhaust orifice) and the gas flow.", "sources": ["PAT-US5758680", "WIKI-RIE"], "pattern": "(adjust|position|open|clos)\\w*.{0,120}(gate|throttle) valve|exhaust orifice|adjusting gas flow"},
+    "F3c": {"question": "Q3", "statement": "Gas inflow (process gas or ballast gas into the evacuation path) is used to reach and hold pressure.", "sources": ["PAT-US5758680", "WIKI-RIE"], "pattern": "ballast|gas flow rate"},
+    "F4a": {"question": "Q4", "statement": "Changes in process gas flow rate between steps affect how fast pressure stabilises.", "sources": ["PAT-US5758680"], "pattern": "flow rate.{0,200}(stabiliz|pressure)|stabiliz.{0,200}flow rate"},
+    "F4b": {"question": "Q4", "statement": "Valve positioning limits, estimation curves and calibration (e.g. miscalibrated valves, changes to the pump or valve) affect control.", "sources": ["PAT-US5758680"], "pattern": "calibrat|estimation curve|(turbo pump|gate valve).{0,100}(chang|replac)"},
+    "F4c": {"question": "Q4", "statement": "Pressure, gas species, vacuum and pumping conditions are main influences on the etch process.", "sources": ["WIKI-PE", "WIKI-RIE", "PAT-US5758680"], "pattern": "influence|pressure.{0,60}(gas flow|RF power)|back.?diffusion|vacuum pump"}
+  }
+}

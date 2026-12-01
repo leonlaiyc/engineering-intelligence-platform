@@ -1,0 +1,149 @@
+{
+  "manifest_version": "2026-12-01",
+  "notes": "Verification status reflects checks made on 2026-12-01. 'Publicly accessible' does not imply redistribution rights; the redistribution column decides what may be committed or served.",
+  "sources": [
+    {
+      "source_id": "WIKI-RIE",
+      "title": "Reactive-ion etching",
+      "publisher": "Wikipedia contributors (Wikimedia Foundation)",
+      "source_url": "https://en.wikipedia.org/w/index.php?title=Reactive-ion_etching&oldid=1338516236",
+      "version": "revision 1338516236 (last edited 2026-02-15)",
+      "content_type": "encyclopedia article (HTML, fetched via MediaWiki parse API)",
+      "license": "CC BY-SA 4.0 (text)",
+      "redistribution": "permitted with attribution and share-alike; processed chunks are committed under CC BY-SA 4.0",
+      "access_level": "general",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["Method of operation", "Equipment"],
+      "supported_questions": ["Q1", "Q3", "Q4"],
+      "fetch": {"kind": "mediawiki_parse", "oldid": 1338516236},
+      "verification_status": "verified: exists, license stated in page footer, text extractable",
+      "caveats": "Article carries a 'needs more citations' banner; treat as introductory background."
+    },
+    {
+      "source_id": "WIKI-PE",
+      "title": "Plasma etching",
+      "publisher": "Wikipedia contributors (Wikimedia Foundation)",
+      "source_url": "https://en.wikipedia.org/w/index.php?title=Plasma_etching&oldid=1387197575",
+      "version": "revision 1387197575 (last edited 2026-11-23)",
+      "content_type": "encyclopedia article (HTML, fetched via MediaWiki parse API)",
+      "license": "CC BY-SA 4.0 (text)",
+      "redistribution": "permitted with attribution and share-alike; processed chunks are committed under CC BY-SA 4.0",
+      "access_level": "general",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["Mechanisms", "Plasma etcher", "Types"],
+      "supported_questions": ["Q1", "Q4"],
+      "fetch": {"kind": "mediawiki_parse", "oldid": 1387197575},
+      "verification_status": "verified: exists, license stated in page footer, text extractable",
+      "caveats": "General encyclopedia content; no pressure control mechanism described."
+    },
+    {
+      "source_id": "PAT-US5758680",
+      "title": "Method and apparatus for pressure control in vacuum processors (US 5,758,680)",
+      "publisher": "United States Patent and Trademark Office (patent document); assignee Lam Research Corporation",
+      "source_url": "https://patentimages.storage.googleapis.com/pdfs/US5758680.pdf",
+      "version": "granted patent, date of patent 1998-06-02; status reported as expired",
+      "content_type": "patent PDF (12 pages; OCR text layer on description and claims pages)",
+      "license": "US patent text: the USPTO's published position is that patent text is generally not subject to copyright restrictions; no copyright notice found in the document",
+      "redistribution": "processed text chunks committed with citation; the original PDF is not committed (downloaded by scripts/fetch_sources.py)",
+      "access_level": "general",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["Background of the Invention", "Summary of the Invention", "Detailed Description (evacuation system, pressure controller, ballast gas)"],
+      "supported_questions": ["Q2", "Q3", "Q4", "Q1 (background only)"],
+      "fetch": {"kind": "download", "url": "https://patentimages.storage.googleapis.com/pdfs/US5758680.pdf"},
+      "verification_status": "verified: PDF downloadable, 12 pages, text extractable on pages 1 and 7-12 with OCR errors (ligatures) that the parser repairs; pages 2-6 are drawings",
+      "caveats": "A patent describes one claimed invention, not general industry practice. Answers must present it as an example approach. The assignee name is retained as publication metadata only; the product is brand-neutral."
+    },
+    {
+      "source_id": "IMG-RIE-DIAGRAM",
+      "title": "Diagram of a common RIE setup (File:Rieoperation.svg)",
+      "publisher": "Wikimedia Commons; author 'Dollhous, modified by Adove1018'",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Rieoperation.svg",
+      "version": "file page revision 1184154202; file dated 2013-10-25",
+      "content_type": "image (SVG)",
+      "license": "CC BY-SA 3.0 Unported",
+      "redistribution": "permitted with attribution and share-alike; served unmodified with attribution",
+      "access_level": "general",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["whole image"],
+      "supported_questions": ["Q1"],
+      "fetch": {"kind": "commons_file", "file": "File:Rieoperation.svg"},
+      "verification_status": "verified: exists, license on file page",
+      "caveats": "Retrieval uses a reviewed caption; the system does not analyse the pixels."
+    },
+    {
+      "source_id": "IMG-PRESSURE-LOOP",
+      "title": "Brand-neutral chamber pressure control loop (schematic)",
+      "publisher": "This project (original drawing)",
+      "source_url": "knowledge/images/pressure_control_loop.svg",
+      "version": "v1 (2026-12-01)",
+      "content_type": "image (SVG, original)",
+      "license": "MIT (same as repository code)",
+      "redistribution": "permitted",
+      "access_level": "general",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["whole image"],
+      "supported_questions": ["Q2", "Q3"],
+      "based_on": ["PAT-US5758680 (detailed description: manometer, pressure controller, throttling gate valve, ballast gas)", "WIKI-RIE (Equipment: exhaust orifice and gas flow adjust pressure)"],
+      "verification_status": "original work; content reviewed against the cited sources",
+      "caveats": "Simplified schematic; not a drawing of any specific product."
+    },
+    {
+      "source_id": "SYN-RESTRICTED-NOTE-01",
+      "title": "SANDBOX RESTRICTED: Synthetic engineering case note on pressure stability review (fictional)",
+      "publisher": "This project (synthetic restricted content for access-control testing)",
+      "source_url": "knowledge/restricted/syn_case_note_01.md",
+      "version": "v1 (2026-12-01)",
+      "content_type": "markdown (synthetic)",
+      "license": "MIT",
+      "redistribution": "permitted (fictional content); access restricted to the Engineer sandbox role to demonstrate authorisation",
+      "access_level": "restricted",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["whole document"],
+      "supported_questions": ["Q4"],
+      "verification_status": "synthetic; contains canary string for leak testing",
+      "caveats": "Fictional. Not real company data or a real maintenance procedure."
+    },
+    {
+      "source_id": "IMG-SYN-RESTRICTED-TREND",
+      "title": "SANDBOX RESTRICTED: Synthetic pressure deviation review sketch (fictional)",
+      "publisher": "This project (synthetic restricted image)",
+      "source_url": "knowledge/restricted/syn_pressure_review.svg",
+      "version": "v1 (2026-12-01)",
+      "content_type": "image (SVG, synthetic)",
+      "license": "MIT",
+      "redistribution": "permitted (fictional); access restricted to Engineer role",
+      "access_level": "restricted",
+      "access_date": "2026-12-01",
+      "relevant_sections": ["whole image"],
+      "supported_questions": ["Q4"],
+      "verification_status": "synthetic",
+      "caveats": "Fictional illustration for image access-control tests."
+    }
+  ],
+  "evaluated_not_used": [
+    {
+      "candidate": "MKS - Vacuum Pressure Control for Semiconductor Fabrication",
+      "url_checked": "https://www.mks.com/n/vacuum-pressure-control-semiconductor-fabrication",
+      "result": "HTTP 404 on 2026-12-01; no equivalent application note found on the first page of the vendor's application-note listing. Vendor site states all rights reserved.",
+      "decision": "Not used."
+    },
+    {
+      "candidate": "VAT Series 65.5 pendulum control valve manual",
+      "url_checked": "https://www.vatgroup.com/vacuum-valves/pendulum-vacuum-valves",
+      "result": "Product pages are public; no manual PDF visible; no reuse licence stated (vendor terms apply). Content is vendor marketing claims.",
+      "decision": "Not used: no redistribution rights and the patent already supports Q2/Q3 with more technical detail."
+    },
+    {
+      "candidate": "Wikipedia 'Throttle' / 'Butterfly valve'",
+      "url_checked": "https://en.wikipedia.org/wiki/Throttle ; https://en.wikipedia.org/wiki/Butterfly_valve",
+      "result": "Licence fine (CC BY-SA 4.0) but content is about engines and general piping; no vacuum pressure control.",
+      "decision": "Not used: does not support the core questions."
+    },
+    {
+      "candidate": "Google Patents HTML page for US5758680A",
+      "url_checked": "https://patents.google.com/patent/US5758680A/en",
+      "result": "Automated requests receive a bot-check page; the PDF from patentimages.storage.googleapis.com is used instead.",
+      "decision": "Use the PDF."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "review_note": "Captions were written and reviewed by hand against each image and its cited sources. Retrieval uses these captions; the system does not analyse image pixels.",
+  "images": [
+    {
+      "image_id": "IMG-RIE-DIAGRAM",
+      "source_id": "IMG-RIE-DIAGRAM",
+      "access_level": "general",
+      "display_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Rieoperation.svg",
+      "page_url": "https://commons.wikimedia.org/wiki/File:Rieoperation.svg",
+      "attribution": "Dollhous, modified by Adove1018 / Wikimedia Commons / CC BY-SA 3.0",
+      "caption": "Diagram of a common reactive-ion etching (RIE) setup. Two electrodes create an electric field that accelerates ions from the plasma toward the surface of the samples on the wafer platter. Illustrates the basic principle of plasma etching.",
+      "related_sources": ["WIKI-RIE"],
+      "related_questions": ["Q1"]
+    },
+    {
+      "image_id": "IMG-PRESSURE-LOOP",
+      "source_id": "IMG-PRESSURE-LOOP",
+      "access_level": "general",
+      "display_url": "/api/knowledge/images/IMG-PRESSURE-LOOP",
+      "page_url": null,
+      "attribution": "Original schematic by this project (based on US 5,758,680 and Wikipedia 'Reactive-ion etching')",
+      "caption": "Schematic of a chamber pressure control loop. A pressure gauge (manometer) measures chamber pressure, a pressure controller compares it with the recipe setpoint and moves the throttle valve between the chamber and the vacuum pump, changing pumping conductance. Process gas enters through mass flow controllers; some designs add ballast gas downstream of the valve.",
+      "related_sources": ["PAT-US5758680", "WIKI-RIE"],
+      "related_questions": ["Q2", "Q3"]
+    },
+    {
+      "image_id": "IMG-SYN-RESTRICTED-TREND",
+      "source_id": "IMG-SYN-RESTRICTED-TREND",
+      "access_level": "restricted",
+      "display_url": "/api/knowledge/images/IMG-SYN-RESTRICTED-TREND",
+      "page_url": null,
+      "attribution": "Synthetic sandbox illustration (fictional)",
+      "caption": "SANDBOX RESTRICTED fictional sketch: synthetic chamber pressure deviation rising above a review threshold, used in the fictional case note on pressure stability review.",
+      "related_sources": ["SYN-RESTRICTED-NOTE-01"],
+      "related_questions": ["Q4"]
+    }
+  ]
+}

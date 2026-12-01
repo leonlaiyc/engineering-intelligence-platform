@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-paraphrase-multilingual-MiniLM-L12-v2
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/build_dataset.py
+      - name: Tests (fast suite; notebook execution is marked slow)
+        run: python -m pytest -q -m "not slow"
+      - name: Notebook executes from a clean kernel
+        run: |
+          python -m ipykernel install --user --name python3
+          python -m pytest -q -m slow
+      - name: Evaluation (development split)
+        run: python evaluation/run_eval.py --name ci --split dev
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t eiw:ci .
+      - name: Container smoke test
+        run: |
+          docker run -d -p 8080:8080 --name eiw -e EIW_TOKEN_SECRET=ci-only eiw:ci
+          for i in $(seq 1 30); do curl -sf localhost:8080/api/health && break; sleep 2; done
+          curl -sf localhost:8080/api/health

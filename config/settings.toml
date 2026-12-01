@@ -18,12 +18,14 @@ baseline_days = 28                    # historical comparison window preceding t
 [knowledge]
 index_dir = "knowledge/index"
 index_version = "kb-index-v1"
-embedding_backend = "e5"              # e5 (multilingual-e5-small, local) | hashing (offline fallback)
-embedding_model = "intfloat/multilingual-e5-small"
+embedding_backend = "fastembed"       # fastembed (local ONNX, no API cost) | hashing (offline test fallback, not semantic)
+embedding_model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 chunk_size_words = 160
 chunk_overlap_words = 40
 top_k = 5
-min_evidence_score = 0.80             # cosine similarity floor for the evidence sufficiency check (e5 scale)
+min_evidence_score = 0.38             # cosine floor for the evidence sufficiency check; calibrated on dev cases only (EXPERIMENT_LOG)
+min_scope_score = 0.35                # cosine floor against topic anchors for in-scope detection (dev-calibrated)
+model_cache_dir = ".cache/fastembed"
 min_evidence_chunks = 1
 max_context_chars = 6000
 

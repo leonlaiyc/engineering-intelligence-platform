@@ -15,3 +15,7 @@ knowledge/processed/local_only/
 
 # Generated dataset (reproducible: python scripts/build_dataset.py)
 data/*.sqlite
+
+# Experimental indexes and local tooling
+knowledge/index_exp/
+.claude/
