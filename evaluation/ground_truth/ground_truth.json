@@ -1,0 +1,121 @@
+{
+  "_warning": "GROUND TRUTH FOR EVALUATION ONLY. Analysis code must not read this file.",
+  "data_classification": "SYNTHETIC",
+  "seed": 20261130,
+  "dataset_window": [
+    "2026-10-02",
+    "2026-11-30"
+  ],
+  "case": "Tool C productivity decline over the final 7 days",
+  "injected_effects": [
+    {
+      "id": "H1",
+      "name": "Productive time reduction (more standby / waiting for material)",
+      "affected": {
+        "tool": "C",
+        "chambers": [
+          "C-CH1",
+          "C-CH2"
+        ]
+      },
+      "start_date": "2026-11-24",
+      "expected_direction": "standby time up, productive time down, NO_MATERIAL share up",
+      "simulated_magnitude": {
+        "inter_lot_gap_mean_multiplier": 1.8,
+        "no_material_reason_probability": [
+          0.3,
+          0.7
+        ]
+      }
+    },
+    {
+      "id": "H2",
+      "name": "Processing speed reduction in one chamber",
+      "affected": {
+        "tool": "C",
+        "chambers": [
+          "C-CH2"
+        ]
+      },
+      "start_date": "2026-11-24",
+      "expected_direction": "per-wafer process time up for the same recipe",
+      "simulated_magnitude": {
+        "max_process_time_increase": 0.15,
+        "latent_threshold": 0.2222222222222222,
+        "note": "Slowdown = 0 until the latent condition index exceeds the threshold (2 days after latent onset, i.e. the first day of the final 7-day window), then grows linearly to +15% at the end of the last day."
+      }
+    },
+    {
+      "id": "H3",
+      "name": "Recipe mix shift toward the long recipe",
+      "affected": {
+        "tool": "C",
+        "chambers": [
+          "C-CH1",
+          "C-CH2"
+        ]
+      },
+      "start_date": "2026-11-24",
+      "expected_direction": "share of R-L up, average nominal minutes per wafer up",
+      "simulated_magnitude": {
+        "baseline_mix_S_M_L": [
+          0.4,
+          0.4,
+          0.2
+        ],
+        "shifted_mix_S_M_L": [
+          0.25,
+          0.35,
+          0.4
+        ]
+      }
+    },
+    {
+      "id": "H4",
+      "name": "Pressure sensor deviation and valve position shift",
+      "affected": {
+        "tool": "C",
+        "chambers": [
+          "C-CH2"
+        ]
+      },
+      "start_date": "2026-11-22",
+      "expected_direction": "pressure deviation (actual - setpoint) mean and spread up; valve position up",
+      "simulated_magnitude": {
+        "max_pressure_bias_mtorr": 1.5,
+        "max_noise_multiplier": 3.0,
+        "max_valve_shift_pct": 8.0
+      }
+    }
+  ],
+  "h2_h4_relationship": "H2 and H4 are both driven by one latent 'chamber condition index' that ramps from 0 to 1 starting 2026-11-22. The sensor shift does NOT cause the slowdown in the simulation; they share a common driver. The sensor shift starts 2 days before the slowdown becomes non-zero. A real investigation could only establish association (H4.1), not mechanism.",
+  "interactions": "H1 changes available productive time; H2 and H3 change minutes per wafer. Output loss from H2 and H3 interacts multiplicatively with productive time, so isolated effects are not exactly additive. Counterfactual datasets reuse identical random streams (see scripts/build_counterfactuals.py).",
+  "known_data_quality_issues": [
+    {
+      "id": "DQ-1",
+      "chamber": "B-CH1",
+      "date": "2026-11-27",
+      "window": "about 08:00-12:00 (snapped outward to wafer boundaries)",
+      "description": "State and production collection gap: state UNKNOWN, no runs recorded"
+    },
+    {
+      "id": "DQ-2",
+      "chamber": "C-CH1",
+      "date": "2026-11-27",
+      "description": "Sensor summary missing for every run of the day (runs exist)"
+    },
+    {
+      "id": "DQ-3",
+      "description": "~0.4% of pressure_actual_mtorr values are NULL at random"
+    },
+    {
+      "id": "DQ-4",
+      "description": "5 physically invalid pressure readings (-1.0 mTorr)"
+    }
+  ],
+  "non_injected_context": [
+    "Scheduled PM: every 14 days per chamber, 6 h, staggered start days; Tool C has no PM in the final 7 days.",
+    "Unscheduled faults: Poisson arrivals per chamber (mean 6 days A/C, 5 days B), lognormal durations.",
+    "Wafers never cross midnight (SHIFT_HANDOVER standby) - simulation simplification."
+  ]
+}

@@ -1,0 +1,8 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+jupyter
+nbclient
+nbformat
+ipykernel
+matplotlib>=3.8

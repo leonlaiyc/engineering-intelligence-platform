@@ -1,0 +1,11 @@
+# Runtime
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+pandas>=2.2
+numpy>=2.0
+scipy>=1.13
+statsmodels>=0.14
+pypdf>=5.0
+# Optional: real LLM provider (only used when [llm] provider = "anthropic")
+anthropic>=2.0

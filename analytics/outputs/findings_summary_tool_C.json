@@ -1,0 +1,111 @@
+{
+  "data_classification": "SYNTHETIC",
+  "tool_id": "C",
+  "window": {
+    "start": "2026-11-24",
+    "end": "2026-11-30",
+    "days": 7
+  },
+  "baseline_window": {
+    "start": "2026-10-27",
+    "end": "2026-11-23",
+    "days": 28
+  },
+  "step1": {
+    "baseline_mean": 576.0,
+    "baseline_sd": 46.080444956699445,
+    "lag1_autocorr": 0.30514927919015505,
+    "window_mean": 449.57142857142856,
+    "hac_shift": {
+      "shift": -126.42857142857136,
+      "ci_low": -151.20881959169017,
+      "ci_high": -101.64832326545255,
+      "p_value": 1.5283457444270654e-23,
+      "n_days": 35
+    },
+    "days_below_2sd": 7,
+    "first_day_below_2sd": "2026-11-24",
+    "other_tools_change": {
+      "A": -0.0209,
+      "B": -0.0071
+    }
+  },
+  "decomposition": {
+    "output_base": 576.0,
+    "output_win": 449.57142857142856,
+    "prod_h_base": 37.03214285714286,
+    "prod_h_win": 33.56728571428572,
+    "minutes_base": 3.8575004133597885,
+    "minutes_win": 4.479901493485859,
+    "mix_minutes": 0.46188652494516047,
+    "rate_minutes_by_chamber": {
+      "C-CH1": 0.0008855087783841755,
+      "C-CH2": 0.15962904640252612
+    }
+  },
+  "allocation_wafers_per_day": {
+    "Productive time per day": 50.116933426139475,
+    "Recipe / chamber mix (minutes per wafer)": 56.63234697852262,
+    "Within-recipe speed, C-CH1": 0.10857307516371996,
+    "Within-recipe speed, C-CH2": 19.572269497993865
+  },
+  "scenarios": {
+    "Restore productive time to baseline": 46.405675983088145,
+    "Restore recipe/chamber mix to baseline": 51.68034839460404,
+    "Restore within-recipe speed of C-CH1": 0.08919995358439792,
+    "Restore within-recipe speed of C-CH2": 16.611472513164642
+  },
+  "interaction_wafers_per_day": 11.641874584130221,
+  "verdicts": {
+    "H1": "Supported",
+    "H2": "Supported",
+    "H3": "Supported",
+    "H4": "Supported",
+    "H4.1": "Insufficient evidence"
+  },
+  "h2_by_chamber": {
+    "C-CH1": {
+      "pct": 0.0004796087722109126,
+      "p": 0.6907576828035051
+    },
+    "C-CH2": {
+      "pct": 0.07330804645755953,
+      "p": 2.1734310753784124e-05
+    }
+  },
+  "h3": {
+    "chi2": 13.897581537534776,
+    "dof": 2,
+    "p_value": 0.0009597950664225568,
+    "min_expected": 28.513548387096773,
+    "share_R-L_baseline": 0.2006172839506173,
+    "share_R-L_window": 0.3464566929133858,
+    "lots_window": 127
+  },
+  "h4_first_signal": {
+    "C-CH1": null,
+    "C-CH2": "2026-11-24"
+  },
+  "recommendations": [
+    {
+      "owner": "Planning / customer",
+      "action": "Confirm whether the shift to the long recipe is planned demand. If it is, reset the output expectation for this tool rather than treating it as a fault."
+    },
+    {
+      "owner": "Operations / scheduling",
+      "action": "Review material delivery and dispatch for Tool C: standby time with reason NO_MATERIAL rose relative to the fleet."
+    },
+    {
+      "owner": "Equipment engineering",
+      "action": "Ask the equipment engineers to inspect C-CH2: same-recipe process time is higher than the fleet and drifted upward over the window. Compare against other chambers on the same recipe."
+    },
+    {
+      "owner": "Equipment engineering / data",
+      "action": "Verify the pressure-deviation signal: confirm sensor calibration and data quality first, then review it together with the process-time drift (association only, not a confirmed mechanism)."
+    },
+    {
+      "owner": "Data",
+      "action": "Close the data-quality gaps listed by the data package (missing sensor rows, collection gaps) before the follow-up measurement."
+    }
+  ]
+}

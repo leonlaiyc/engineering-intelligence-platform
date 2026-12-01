@@ -1,0 +1,67 @@
+# Equipment Investigation Workbench — runtime configuration.
+# Every tunable limit lives here. Environment variables prefixed with EIW_
+# override individual keys (see backend/workbench/core/config.py).
+
+[app]
+name = "Equipment Investigation Workbench"
+environment = "development"          # development | demo | test
+prompt_version = "kb-answer-v1"
+
+[data]
+database_path = "data/equipment.sqlite"
+dataset_version = "synthetic-v1"
+snapshot_date = "2026-11-30"          # last full day contained in the synthetic snapshot
+min_lookback_days = 1
+max_lookback_days = 30
+baseline_days = 28                    # historical comparison window preceding the requested window
+
+[knowledge]
+index_dir = "knowledge/index"
+index_version = "kb-index-v1"
+embedding_backend = "e5"              # e5 (multilingual-e5-small, local) | hashing (offline fallback)
+embedding_model = "intfloat/multilingual-e5-small"
+chunk_size_words = 160
+chunk_overlap_words = 40
+top_k = 5
+min_evidence_score = 0.80             # cosine similarity floor for the evidence sufficiency check (e5 scale)
+min_evidence_chunks = 1
+max_context_chars = 6000
+
+[auth]
+token_ttl_seconds = 7200
+# The signing secret is read from EIW_TOKEN_SECRET; a random per-process secret is used if unset.
+
+[limits]
+max_input_chars = 500
+requests_per_session_per_day = 20
+requests_per_ip_per_day = 50
+
+[budget]
+ledger_path = "var/ledger.sqlite"
+global_daily_usd = 0.50
+global_monthly_usd = 5.00
+# Requested initial cap is 600. Claude Opus 5.5 always thinks and thinking tokens count toward
+# max_tokens, so 600 is kept as the answer-length target and the hard API cap is set here.
+answer_target_tokens = 600
+max_output_tokens = 1000
+per_session_daily_tokens = 40000
+# Conservative per-call reservation used when a provider gives no usage numbers.
+unknown_usage_settlement = "full_reservation"
+
+[llm]
+provider = "mock"                     # mock | anthropic
+model = "claude-opus-5-5"
+effort = "low"
+timeout_seconds = 30
+max_retries = 1
+# USD per million tokens for claude-opus-5-5 as listed in Anthropic's model table (cached 2026-11-03).
+# Re-confirm on the official pricing page before enabling a paid provider. claude-haiku-5-5
+# ($0.10 / $0.50) is the documented lower-cost option; switching is a product decision.
+input_usd_per_mtok = 4.00
+output_usd_per_mtok = 20.00
+
+[logging]
+log_path = "var/requests.jsonl"
+feedback_path = "var/feedback.jsonl"
+store_full_text = false
+feedback_retention_days = 30

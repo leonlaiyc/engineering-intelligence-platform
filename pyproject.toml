@@ -1,0 +1,13 @@
+[project]
+name = "equipment-investigation-workbench"
+version = "0.1.0"
+description = "An AI-enabled workbench for reliable engineering knowledge retrieval, equipment data exploration, and reproducible equipment performance investigations."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["tests"]
+markers = [
+  "slow: tests that build indexes or execute notebooks",
+  "embedding: tests that need the local multilingual embedding model",
+]

@@ -1,0 +1,22 @@
+{
+  "_warning": "GROUND TRUTH FOR EVALUATION ONLY.",
+  "window": [
+    "2026-11-24",
+    "2026-11-30"
+  ],
+  "tool_c_output_per_day": {
+    "full": 449.57142857142856,
+    "no_H1": 514.4285714285714,
+    "no_H2": 463.85714285714283,
+    "no_H3": 487.42857142857144,
+    "no_H1_H2_H3": 583.1428571428571
+  },
+  "one_at_a_time_gain_wafers_per_day": {
+    "H1": 64.85714285714289,
+    "H2": 14.285714285714278,
+    "H3": 37.85714285714289
+  },
+  "total_gap_wafers_per_day": 133.57142857142856,
+  "note": "Gains are not additive: effects interact multiplicatively (time x speed). H4 (sensor) has no simulated effect on output.",
+  "interaction_wafers_per_day": 16.5714285714285
+}

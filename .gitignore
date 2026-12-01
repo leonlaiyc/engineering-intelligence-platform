@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+# Runtime state (logs, quota ledger, feedback)
+var/
+# Third-party raw downloads are never committed; see docs/REFERENCES.md
+knowledge/raw/
+# Local-only processed text from sources without redistribution rights
+knowledge/processed/local_only/
+# Model caches
+.cache/
+
+# Generated dataset (reproducible: python scripts/build_dataset.py)
+data/*.sqlite
