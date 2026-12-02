@@ -6,7 +6,8 @@ Status legend: **Implemented** (code + tests in this repository), **Planned** (d
 ## 1. Architecture
 
 ```
-frontend/ (static HTML/CSS/JS, Plotly)  ──HTTP──>  FastAPI (backend/workbench/api.py)
+frontend/ (HTML/CSS/ES modules)  <──static──  Local preview or static hosting
+                                           or FastAPI (backend/workbench/api.py)
                                                      │
                                          Workbench orchestrator (app.py)
           ┌───────────────┬──────────────┬───────────┴───────┬────────────────┬──────────────┐
@@ -15,7 +16,10 @@ frontend/ (static HTML/CSS/JS, Plotly)  ──HTTP──>  FastAPI (backend/work
                      (SQLite)                            llm/providers.py   (SQLite dataset)
 ```
 
-One process, two service modules, no message queues or extra services. **Implemented.**
+The static workflow uses Prototype knowledge responses and Recorded equipment packages even when FastAPI serves the
+static files. It uses SVG and CSS for charts, with original matplotlib figures in the case study. The API runs in
+one process with two service modules. The Git remote is
+[`leonlaiyc/engineering-intelligence-platform`](https://github.com/leonlaiyc/engineering-intelligence-platform).
 
 ## 2. Request processing order (Implemented)
 
@@ -94,12 +98,12 @@ fell from 0.93 to 0.63). A model with a longer window is a candidate experiment.
 |---|---|
 | Roles | `viewer`, `engineer`, `analyst`; permission sets in `core/auth.py`. |
 | Tokens | HMAC-SHA256; secret from `EIW_TOKEN_SECRET` (random per process if unset, so multi-instance deployments must set it). TTL 2 h. |
-| Rate limits / budget | `core/ledger.py`: SQLite WAL, `BEGIN IMMEDIATE` transactions; reserve -> call -> settle / release / mark_unknown. See `COST_MODEL.md`. |
+| Rate limits / budget | `core/ledger.py`: SQLite WAL, `BEGIN IMMEDIATE` transactions. See §8. |
 | Errors | 14 response codes with layer, HTTP status, log level, EN/ZH templates, user action (`core/responses.py`). |
 | Logging | JSONL per request: id, timestamp, short session id, role, language, intent, authorisation, parameters, retrieved/cited chunk ids and scores, model/provider, prompt/index/dataset versions, tokens, estimated cost, latency, response code. No question/answer text unless `store_full_text = true`; IPs only as salted hashes in the ledger. |
 | Feedback | `/api/feedback`: helpful flag + optional category from a fixed list; no free text, no personal data. Retention 30 days is a configured policy; automatic purge is **Planned**. |
 | Configuration | `config/settings.toml`; overrides via `EIW_<SECTION>__<KEY>` environment variables. |
-| Frontend | Static, no build step; bilingual UI; recorded examples when the backend is unreachable (`static-demo.html`). |
+| Frontend | No build step. `app.js` routes the bilingual UI and keeps draft, role, submitted result and download scope. `static-demo.html` links to the recorded route. The preview server is `scripts/demo-preview.mjs`. |
 
 ## 6. Deployment
 
@@ -107,7 +111,7 @@ fell from 0.93 to 0.63). A model with a longer window is a candidate experiment.
 |---|---|
 | Local run (`uvicorn`) serving API + frontend | Implemented, verified |
 | `Dockerfile` (dataset and embedding model baked into the image) | Written; **not built locally** (Docker is not installed on the development machine). CI job builds it. |
-| GitHub Actions: tests, notebook execution, dev evaluation, Docker build + smoke test | Written; not yet run (no remote configured) |
+| GitHub Actions: tests, notebook execution, dev evaluation, Docker build + smoke test | Workflow files are present. CI results were not verified for this local Phase 3 change. |
 | GitHub Pages workflow (manual trigger) for the static frontend | Written; not run |
 | Hosted backend (e.g. Cloud Run) | **Planned**, needs owner approval: account, billing, secrets (`EIW_TOKEN_SECRET`, provider key) and a shared database for the ledger (SQLite on an ephemeral container is per-instance; with more than one instance the budget would be enforced per instance). Interim option: limit to a single instance. |
 
@@ -118,4 +122,53 @@ fell from 0.93 to 0.63). A model with a longer window is a candidate experiment.
 | LLM hosting | Hosted API behind a provider interface | Self-hosted LLM: GPU cost and operations out of proportion for a demo; excluded by scope. |
 | Embeddings | Local multilingual MiniLM (ONNX) | Hosted embedding API: per-call cost and budget plumbing; e5-large (2.2 GB) / mpnet (1 GB): larger images, not yet justified by a measured failure. |
 | Data store | SQLite file | Postgres: unnecessary for a read-only 26 MB synthetic dataset. |
-| Charts | Plotly (CDN) in the browser, matplotlib in the notebook | Server-rendered images: lose hover and table parity. |
+| Charts | Local SVG/CSS in the Demo and matplotlib in the Notebook | Source plots open at original size. Exported Notebook HTML also has optional CDN dependencies. |
+
+## 8. Usage and budget design
+
+| Control | Local defaults in `config/settings.toml` | Static demo |
+|---|---|---|
+| Request limit | 20/session and 50/IP per UTC day. IP stored as a salted hash. | Eight simulated requests per page load, with denied or invalid non-empty requests counted. |
+| Model token limit | 40,000/day per session. The sandbox session represents a personal allowance. | No model calls or personal Token metering. |
+| Paid-model budget | USD 0.50/day, USD 5.00/month across the local service. | No paid usage. Quota and outage exercises link to saved examples. |
+| Request envelope | 500 input characters, top 5 evidence chunks, 6,000 evidence characters, 600 target answer tokens, 1,000 hard output tokens. | Text input bound, curated knowledge responses and fixed SQL-based snapshot data. |
+
+Local embeddings use ONNX on CPU. Equipment requests, expected error templates, routing and parameter
+extraction use deterministic logic. Hosting, storage and egress belong to a separate deployment budget.
+
+The ledger estimates a provider call's input by character count, prices it using the configured rates, and adds
+the maximum output charge. `reserve()` atomically checks daily and monthly cost and the session's daily tokens
+before inserting a reservation. `settle()` replaces it with reported usage. `release()` handles provider calls
+known to be uncharged. `mark_unknown()` retains the full reservation for ambiguous outcomes (for example, a
+timeout). The local Mock exercises the reservation gate and settles at zero cost. The current SDK can retry one
+logical call, but the reservation covers one attempt. A retry multiplier and real-provider settlement validation
+remain pending. Use the configuration and billing evidence to validate actual prices before enabling paid traffic.
+
+| Decision input | Hosted API | Self-hosted |
+|---|---|---|
+| Cost model | Token rates × observed traffic | GPU time, utilization, storage, capacity headroom and operations |
+| Latency and operations | Provider time and rate limits, application monitoring | Cold starts, throughput, patching and capacity ownership |
+| Comparative measurement | Repeat the same workload and quality checks, then measure cost per request, cost per correct answer and mean/P95 latency. | Use the same workload and quality checks. Account for idle capacity and deployment overhead. |
+
+GitHub Pages and a scale-to-zero backend are deployment candidates. Confirm hosting budgets, provider limits and
+any pricing under owner approval. There is no self-hosted experiment or paid-provider measurement from this phase.
+
+## 9. Authorization and security boundaries
+
+| Asset | Local API controls |
+|---|---|
+| Sandbox role | Role comes from the server-signed bearer token. Request schema rejects an extra body role. Tampered, expired and foreign-secret tokens are rejected. Tokens can be issued for any demo role. |
+| Restricted knowledge | ACL filtering precedes vector scoring, model context construction and citation assembly. Unauthorized and absent images both return 404 and the API prevents shared caching. Restricted-only knowledge questions use ordinary scope/evidence statuses for unauthorized callers. |
+| Equipment | Function guards cover `/api/ask`, `/api/equipment/package`, `/api/equipment/export.csv` and `/api/equipment/data-dictionary`. SQL is fixed, bound, tool-validated and uses a read-only connection. |
+| Untrusted inputs | Evidence is quoted as data, citations must refer to authorized evidence in the request, and invalid outputs are withheld. Source documents are curated. Static markup escapes dynamic text and the demo packages contain only synthetic data intended for public distribution. |
+| Privacy | Logs omit text by default and do not record bearer tokens or provider keys. Only salted IP hashes are kept in the ledger. |
+
+The static role selector exercises the experience using fictional public content, with no private ACL fixtures in
+the site assets. Demo gating does not secure prepackaged public JSON. Production identity, configured CORS origins
+(`EIW_CORS_ORIGINS`), a shared stable token secret, log policy enforcement, dependency scanning and a dedicated
+real-provider refusal path remain deployment or validation work. A bearer token is sent in the authorization
+header. Browser origins and production identity still require review. Test mappings are in the
+[Evaluation Specification](EVALUATION_SPECIFICATION.md#7-owner-acceptance-traceability).
+
+Re-export the saved Notebook and its stylesheet with `python scripts/build_site_data.py --notebook-only`. Run
+the full build script to refresh saved Mock examples and static report HTML from the existing project outputs.

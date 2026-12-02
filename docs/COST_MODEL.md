@@ -1,5 +1,7 @@
 # Cost Model
 
+> Historical cost notes. The current budget design and verification boundaries are in [Technical Design §8](TECHNICAL_DESIGN.md#8-usage-and-budget-design). Cached prices and example estimates below are preserved as historical inputs.
+
 ## 1. What is (and is not) an LLM cost
 
 | Cost | Where it occurs | Controlled by |

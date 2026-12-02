@@ -7,7 +7,7 @@ import { setTimeout as wait } from "node:timers/promises";
 if (!process.env.EIP_CHROMIUM) throw new Error("Set EIP_CHROMIUM to a Chromium executable");
 const base = process.env.EIP_PREVIEW_URL ?? "http://127.0.0.1:4173/engineering-intelligence-platform/";
 const runtime = resolve("var", "demo-browser-" + Date.now());
-const images = resolve("docs", "demo-screenshots");
+const images = resolve(runtime, "screenshots");
 const downloads = resolve(runtime, "downloads");
 await Promise.all([mkdir(downloads, { recursive: true }), mkdir(images, { recursive: true })]);
 const chromium = spawn(process.env.EIP_CHROMIUM, ["--headless", "--disable-gpu", "--disable-breakpad",
@@ -40,6 +40,8 @@ try {
     ws.addEventListener("error", reject, { once: true });
   });
   const pending = new Map(), faults = [], localErrors = [], offsiteErrors = [], hrefs = new Set();
+  const browserIcon = new URL("/favicon.ico", base).href;
+  let browserIconMissing = false;
   let id = 0;
   ws.addEventListener("message", ({ data }) => {
     const m = JSON.parse(data);
@@ -57,12 +59,14 @@ try {
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") faults.push(m.params.args);
     if (m.method === "Log.entryAdded" && m.params.entry.level === "error") {
       const entry = m.params.entry;
+      if (entry.source === "network" && entry.url === browserIcon) return;
       if (entry.source === "network" && entry.url?.startsWith("https:")) offsiteErrors.push(entry.url);
-      else faults.push(entry.text);
+      else faults.push({ text: entry.text, url: entry.url, source: entry.source });
     }
     if (m.method === "Network.responseReceived" && m.params.response.status >= 400) {
       const { url, status } = m.params.response;
-      if (url.startsWith(base)) localErrors.push({ url, status });
+      if (url === browserIcon && status === 404) { browserIconMissing = true; return; }
+      if (new URL(url).origin === new URL(base).origin) localErrors.push({ url, status });
     }
   });
   const send = (method, params = {}) => new Promise((resolve, reject) => {
@@ -92,9 +96,15 @@ try {
   };
   const ask = async (text, expected) => {
     if (text !== null) await set("#question", text, "input");
+    await js("document.querySelector('#submit').focus()");
     await click("#submit");
     await check("document.querySelector('#result').getAttribute('aria-busy') === 'true'", "loading state");
     await shown("#result", expected);
+  };
+  const reset = async () => {
+    await set("#scenario", "quota");
+    await ask(null, "QUOTA_EXCEEDED");
+    await click("[data-reset]");
   };
   const measure = async width => {
     const actual = await js("({ width: innerWidth, client: document.documentElement.clientWidth, body: document.documentElement.scrollWidth, images: [...document.images].filter(i => i.complete && !i.naturalWidth).length })");
@@ -143,7 +153,7 @@ try {
   await set("#ui-lang", "zh-Hant");
   await shown("main h1", "操作 Demo");
   await click('[data-suggest="0"]');
-  await ask(null, "電漿活化");
+  await ask(null, "製程氣體受到電漿激發");
   await set("#ui-lang", "en");
 
   await ask("Show the public sandbox pressure-review exercise.", "ACCESS_DENIED");
@@ -161,6 +171,7 @@ try {
   await check("document.querySelector('#result').innerText.includes('3,147') && document.querySelector('#result').innerText.includes('2026-11-24') && !!document.querySelector('#result svg')", "Tool C counts and chart");
   await click("[data-export]");
   const name = "synthetic_tool_C_7d_chamber_day.csv";
+  await shown("#download-status", name);
   await until(async () => (await readdir(downloads)).includes(name), "actual Chrome download");
   const lines = (await readFile(resolve(downloads, name), "utf8")).trim().split(/\r?\n/);
   const headers = lines.shift().split(",");
@@ -173,7 +184,7 @@ try {
   await measure(1440);
   await js("document.querySelector('#result svg').scrollIntoView({block:'center'})");
   await shot("desktop-equipment");
-  await set("#tool", "A");
+  await set("#tool", "A", "input");
   await set("#days", "1", "input");
   await click('[data-fill="builder"]');
   await ask(null, "Tool A · 1");
@@ -184,11 +195,14 @@ try {
   await ask("Provide Tool B operational data.", "CLARIFICATION_REQUIRED");
   await set("#scenario", "unavailable");
   await ask(null, "SERVICE_UNAVAILABLE");
-  await click('#result a[href="#recorded"]');
-  await shown("main", "Recorded mock provider output");
+  await click('#result a[href="#recorded-equipment"]');
+  await shown("main", "Saved equipment package");
   await check("!!document.querySelector('[data-export]')", "recorded export as Analyst");
   await set("#recorded-role", "viewer");
   await check("!document.querySelector('[data-export]')", "recorded export hidden as Viewer");
+  await click('main a[href="#equipment"]');
+  await shown("main h1", "Live Demo");
+  await check("document.querySelector('#question').value === 'Provide Tool B operational data.' && document.querySelector('#scenario').value === 'unavailable'", "fallback restores the equipment assistant and draft");
   await navigate("demo", "Live Demo");
   await set("#scenario", "quota");
   await ask("What is the role of the throttle valve?", "QUOTA_EXCEEDED");
@@ -201,27 +215,168 @@ try {
   await shown("main h1", "Recorded Examples");
   await measure(1440);
 
-  const pages = [["overview", "Investigate equipment"], ["demo", "Live Demo"], ["equipment", "Live Demo"],
-    ["case-study", "Tool C productivity investigation"], ["architecture", "System architecture"],
-    ["evaluation", "Evaluation"], ["improvement", "Continuous improvement"], ["references", "References"],
-    ["dictionary", "References"], ["methodology", "Tool C productivity investigation"], ["recorded", "Recorded Examples"]];
+  await navigate("equipment", "Live Demo");
+  await set("#role", "analyst");
+  await reset();
+  await ask("Equipment A, past 12 days", "Tool A · 12");
+  await set("#ui-lang", "zh-Hant");
+  await check("document.querySelector('#tool').value === 'A' && document.querySelector('#days').value === '12'", "language preserves selectors");
+  await set("#question", "Tool B, past 14 days", "input");
+  await check("!document.querySelector('#draft-note').hidden && document.querySelector('#result').textContent.includes('Tool A · 12')", "pending draft leaves the submitted Tool A result identified");
+  await set("#ui-lang", "en");
+  await click("[data-export]");
+  await shown("#download-status", "synthetic_tool_A_12d_chamber_day.csv");
+  await navigate("case-study", "Tool C productivity investigation");
+  await click('a[href="#equipment-case"]');
+  await shown("main h1", "Live Demo");
+  await check("document.querySelector('#role').value === 'analyst' && document.querySelector('#tool').value === 'C' && document.querySelector('#days').value === '7' && !document.querySelector('[data-export]')", "case handoff resets prior result, fills C/7, and keeps role");
+  await ask(null, "Tool C · 7");
+  await check("document.activeElement.id === 'result-heading' && getComputedStyle(document.activeElement).outlineStyle === 'solid'", "visible desktop result focus");
+  await click("[data-quality]");
+  await check("document.activeElement.id === 'data-quality'", "quality warning jumps to evidence");
+  await check("!document.querySelector('#result').textContent.includes('-0%')", "negative zero is normalized");
+  await set("#role", "viewer");
+  await navigate("case-study", "Tool C productivity investigation");
+  await click('a[href="#equipment-case"]');
+  await shown("main h1", "Live Demo");
+  await ask(null, "ACCESS_DENIED");
+  await check("document.querySelector('#role').value === 'viewer' && !document.querySelector('[data-export]')", "case handoff keeps Viewer denied");
+  await set("#role", "engineer");
+  await ask(null, "ACCESS_DENIED");
+  await check("!document.querySelector('[data-export]')", "Engineer cannot download equipment data");
+
+  await set("#role", "analyst");
+  await reset();
+  const requests = [
+    ["Tool C, past 7 days", "Tool C · 7"], ["Equipment C, past 7 days", "Tool C · 7"],
+    ["設備 C 最近七天", "Tool C · 7"], ["Tool A and Tool C, past 7 days", "AMBIGUOUS_PARAMETERS"],
+    ["Tool C, past 7 or 14 days", "AMBIGUOUS_PARAMETERS"], ["Tool B between 5 and 10 days", "AMBIGUOUS_PARAMETERS"],
+    ["比較 Tool A 和 Tool B 最近七天", "AMBIGUOUS_PARAMETERS"], ["Tool A and B, past 7 days", "AMBIGUOUS_PARAMETERS"],
+    ["Tool D, past 7 days", "INVALID_EQUIPMENT"], ["Tool C, past -1 days", "INVALID_TIME_RANGE"],
+    ["設備 C 最近零天", "INVALID_TIME_RANGE"], ["Tool C 最近 7.5 天", "INVALID_TIME_RANGE"],
+    ["設備 C 最近三點五天", "INVALID_TIME_RANGE"], ["Tool C, past 31 days", "INVALID_TIME_RANGE"],
+    ["Tool C", "CLARIFICATION_REQUIRED"], ["last 7 days", "CLARIFICATION_REQUIRED"]
+  ];
+  for (const [i, [request, expected]] of requests.entries()) {
+    if (i === 8) await reset();
+    await ask(request, expected);
+    await check("document.querySelector('#question').value === " + JSON.stringify(request), "original request retained");
+  }
+  await send("Page.reload");
+  await shown("main h1", "Live Demo");
+  await set("#role", "analyst");
+  await js(`(async () => {
+    const q = document.querySelector('#question');
+    q.value = 'Tool B, past 7 days'; q.dispatchEvent(new Event('input',{bubbles:true}));
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => { if (String(args[0]).endsWith('tool-B.json')) await new Promise(r=>setTimeout(r,600)); return originalFetch(...args); };
+    document.querySelector('#query').requestSubmit();
+    await new Promise(resolve => setTimeout(resolve, 300));
+    q.value = 'Tool A, past 12 days'; q.dispatchEvent(new Event('input',{bubbles:true}));
+    document.querySelector('#query').requestSubmit();
+    window.fetch = originalFetch;
+  })()`);
+  await shown("#result", "Tool A · 12");
+  await wait(750);
+  await check("document.querySelector('#result').textContent.includes('Tool A · 12')", "older in-flight request cannot replace latest result");
+  console.log("Equipment requests verified: " + requests.length + " parser cases; case handoff, permission, focus, draft, fallback, concurrency");
+
+  const packages = await js(`(async () => {
+    const { loadPackage, download } = await import('./equipment-demo.js');
+    const failures = [];
+    const originalCreate = URL.createObjectURL;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    let blob;
+    URL.createObjectURL = input => { blob = input; return originalCreate(input); };
+    HTMLAnchorElement.prototype.click = () => {};
+    try {
+      for (const tool of ['A','B','C']) for (let days = 1; days <= 30; days++) {
+        const { pkg, ...rest } = await loadPackage(tool, days);
+        const name = download({pkg, ...rest});
+        const [header, ...rows] = (await blob.text()).trim().split(/\\r?\\n/).map(line=>line.split(','));
+        const col = id => header.indexOf(id);
+        const query = rows.filter(row=>row[col('period')]==='window');
+        const baseline = rows.filter(row=>row[col('period')]==='baseline');
+        const first = pkg.baseline_window?.start ?? pkg.window.start;
+        if (pkg.request.tool_id !== tool || pkg.request.lookback_days !== days ||
+            name !== 'synthetic_tool_'+tool+'_'+days+'d_chamber_day.csv' || rows[0][col('day')] !== first ||
+            !rows.every(row=>row[col('tool_id')]===tool && row[col('day')]<=pkg.window.end &&
+              row[col('period')]===(row[col('day')]>=pkg.window.start?'window':'baseline')) ||
+            query.length !== days*2 || query.reduce((n,row)=>n+Number(row[col('output_wafers')]),0) !== pkg.descriptive.kpi_window.output_wafers ||
+            baseline.length !== (pkg.baseline_window?.days ?? 0)*2 || baseline.reduce((n,row)=>n+Number(row[col('output_wafers')]),0) !== (pkg.descriptive.kpi_baseline?.output_wafers ?? 0)) {
+          failures.push([tool, days]);
+        }
+      }
+    } finally { URL.createObjectURL = originalCreate; HTMLAnchorElement.prototype.click = originalClick; }
+    return failures;
+  })()`);
+  assert.deepEqual(packages, [], "90 recorded packages agree with generated CSV");
+  console.log("90/90 recorded packages verified against the generated CSV");
+
+  await navigate("demo", "Live Demo");
+  const prompts = [
+    ["How does plasma etching work?", "電漿蝕刻原理是什麼？", "Plasma etching 的原理是什麼？", "rie-operation.svg", "wafer surface", "電漿激發"],
+    ["What is the role of the throttle valve?", "節流閥的功能是什麼？", "Chamber 裡面的 throttle valve 是做什麼的？", "pressure-control-loop.svg", "exhaust conductance", "排氣流導"],
+    ["How is chamber pressure controlled?", "腔體壓力如何控制？", "Chamber pressure 如何控制？", "pressure-control-loop.svg", "recipe setpoint", "配方設定值"],
+    ["What factors affect chamber pressure stability?", "哪些因素影響腔體壓力穩定性？", "Chamber pressure 穩定性受什麼影響？", "pressure-control-loop.svg", "valve response", "閥門響應"]
+  ];
+  for (const [english, chinese, mixed, file, answer, answerZh] of prompts) {
+    await reset();
+    for (const [question, expected] of [[english, answer], [chinese, answerZh], [mixed, answerZh]]) {
+      await ask(question, expected);
+      await until(() => js("document.querySelector('#result img')?.naturalWidth"), file);
+      await check("document.querySelector('#result img').src.endsWith(" + JSON.stringify(file) + ")", "question-specific loaded diagram");
+      await check("[...document.querySelectorAll('#result .ref-list a')].length >= 2", "answer citations");
+      if (file === "rie-operation.svg") await check("!document.querySelector('#result').textContent.includes('patent')", "Q1 does not mention the patent");
+    }
+  }
+  console.log("12/12 knowledge prompts (four questions × EN/ZH-TW/Mixed) with loaded images and citations");
+  await viewport(390, 844);
+  await set("#ui-lang", "zh-Hant");
+  await ask("電漿蝕刻原理是什麼？", "製程氣體受到電漿激發");
+  await measure(390);
+  await shot("390-zh-Hant-knowledge-result");
+  await writeFile(resolve(runtime, "knowledge-result-zh-Hant.txt"), await js("document.querySelector('#result').innerText"));
+
+  const pages = [["overview", "Investigate equipment", "用證據調查"], ["demo", "Live Demo", "操作 Demo"], ["equipment", "Live Demo", "操作 Demo"],
+    ["case-study", "Tool C productivity investigation", "Tool C 產出下降調查"], ["architecture", "System architecture", "系統架構"],
+    ["evaluation", "Evaluation", "評估"], ["improvement", "Continuous improvement", "持續改善"], ["references", "References", "參考資料"],
+    ["dictionary", "References", "參考資料"], ["methodology", "Tool C productivity investigation", "Tool C 產出下降調查"],
+    ["recorded", "Recorded Examples", "預存範例"], ["recorded-equipment", "Recorded Examples", "預存範例"]];
+  const matrix = [];
   for (const [width, height] of [[1440,1000],[1280,900],[768,1024],[390,844],[360,800]]) {
     await viewport(width, height);
-    for (const [page, heading] of pages) {
-      await navigate(page, heading);
-      await measure(width);
-      if (page === "case-study") {
-        await check("document.querySelectorAll('.steps details').length === 6 && document.querySelectorAll('.problem-tree li').length === 8", "six steps and four branches");
-        await js("[...document.querySelectorAll('main details')].forEach(d=>d.open=true)");
+    for (const lang of ["en", "zh-Hant"]) {
+      await set("#ui-lang", lang);
+      for (const [page, heading, headingZh] of pages) {
+        await navigate(page, lang === "en" ? heading : headingZh);
         await measure(width);
-        if (width === 1440) await shot("desktop-case-study");
+        if (page === "case-study") {
+          await check("document.querySelectorAll('.case-steps > li > article').length === 6 && document.querySelectorAll('.case-figure a').length === 4", "six steps and four original charts");
+        }
+        if (page === "evaluation") {
+          await check("new Set([...document.querySelectorAll('.table-wrap')].map(e=>e.ariaLabel)).size === 2", "distinguishable evaluation table names");
+        }
+        if (["case-study","recorded","recorded-equipment","improvement"].includes(page)) {
+          await js("[...document.querySelectorAll('main details')].forEach(d=>d.open=true)");
+          await measure(width);
+          await check("(() => {const h=[...document.querySelectorAll('main :is(h1,h2,h3,h4)')].filter(e=>e.getClientRects().length).map(e=>Number(e.tagName[1])); return h.every((n,i)=>!i||n-h[i-1]<=1)})()", "visible heading order");
+        }
+        if (["demo","equipment"].includes(page) && width <= 390) {
+          await check("document.querySelector('#submit').getBoundingClientRect().bottom <= innerHeight", "primary action in mobile first viewport");
+        }
+        if ((width === 390 || width === 1440) && ["overview", "demo", "equipment", "case-study"].includes(page)) await shot(width + "-" + lang + "-" + page);
+        if (width === 390 && lang === "zh-Hant") {
+          await writeFile(resolve(runtime, page + "-zh-Hant.txt"), await js("document.querySelector('main').innerText"));
+        }
+        matrix.push({width,height,lang,page});
       }
-      if (width === 390 && page === "overview") await shot("mobile-overview");
     }
+    await set("#ui-lang", "en");
     await navigate("equipment", "Live Demo");
     await set("#scenario", "normal");
     await set("#role", "analyst");
-    if (Number(await js("document.querySelector('#quota').innerText.split(' ')[0]")) < 2) {
+    if (Number(await js("document.querySelector('#quota').textContent.split(' ')[0]")) < 2) {
       await set("#scenario", "quota");
       await ask(null, "QUOTA_EXCEEDED");
       await click("[data-reset]");
@@ -237,13 +392,23 @@ try {
       await js("document.querySelector('#result').scrollIntoView()");
       await shot("mobile-equipment");
     }
-    if (width <= 390) {
-      await set("#ui-lang", "zh-Hant");
-      await measure(width);
-      await set("#ui-lang", "en");
+    await set("#ui-lang", "zh-Hant");
+    await js("[...document.querySelectorAll('#result details')].forEach(d=>d.open=true)");
+    await measure(width);
+    if (width === 390) {
+      await ask("設備 C 最近七天", "Tool C · 7 天");
+      await shot("390-zh-Hant-equipment-result");
+      await writeFile(resolve(runtime, "equipment-result-zh-Hant.txt"), await js("document.querySelector('#result').innerText"));
+      await js("[...document.querySelectorAll('#result details')].forEach(d=>d.open=true)");
+      await until(() => js("!!document.querySelector('#result .table-wrap[tabindex=\"0\"]')"), "overflowing equipment table");
+      await js("document.querySelector('#result .table-wrap[tabindex=\"0\"]').focus()");
+      assert.equal(await js("document.activeElement.tabIndex"), 0, "overflowing table is reachable by keyboard");
+      await keys("ArrowRight", "ArrowRight", 39);
+      await until(() => js("document.activeElement.scrollLeft > 0"), "keyboard scrolls the wide table region");
     }
     console.log(width + "×" + height + " · routes and expanded results · no page overflow");
   }
+  await writeFile(resolve(runtime, "matrix.json"), JSON.stringify(matrix, null, 2));
   for (const [path, heading] of [["case-study/report.html", "Customer Findings Report"],
     ["case-study/notebook.html", "Tool productivity investigation"], ["static-demo.html", "Recorded Examples"]]) {
     await send("Page.navigate", { url: new URL(path, base).href });
@@ -255,10 +420,10 @@ try {
     const response = await fetch(href, { method: "HEAD" });
     assert.ok(response.ok, href + " " + response.status);
   }
-  await writeFile(resolve(runtime, "links.json"), JSON.stringify({ external, local, offsiteErrors }, null, 2));
+  await writeFile(resolve(runtime, "links.json"), JSON.stringify({ external, local, offsiteErrors, browserIconMissing }, null, 2));
   assert.deepEqual(localErrors, [], "local HTTP failures");
   assert.deepEqual(faults, [], "browser console errors");
-  console.log("PASS · A–H, CSV, " + local.length + " local links, " + external.length +
+  console.log("PASS · " + matrix.length + " viewport/language/route combinations · A–H, CSV, " + local.length + " local links, " + external.length +
     " external targets collected, " + offsiteErrors.length + " external network console issues");
   console.log("Evidence: " + runtime);
 } finally {

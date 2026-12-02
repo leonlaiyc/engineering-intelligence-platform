@@ -94,3 +94,41 @@ By language (release v1, held-out): EN 4/4, zh-Hant 4/4 answered with a relevant
 | `test_case_study.py` | Given/Use/To structure, ground truth only after the analysis, reuse of Function 2, notebook execution for another tool (slow) |
 | `test_security.py` | role matrix, tokens, retrieval ACL, canary leaks, prompt injection, images, export |
 | `test_application.py` | input validation, templates (EN/ZH), rate limits, concurrent budget, settlement, provider failures, citation validation, logging, feedback, data path codes |
+
+The security suite exercises protected endpoints for all three roles, rejects missing, malformed, expired,
+foreign-secret and tampered tokens, and covers export labelling and invalid parameters. It checks ACL filtering
+before scoring even when a query vector matches a restricted document, checks canaries in lower-role results and
+logs, compares unauthorized image access with missing images, checks `no-store`, and verifies citation withholding.
+The application suite exercises SQLite reservations with 40 concurrent attempts: at USD 0.004 per attempt against
+a USD 0.05 cap, 12 are allowed. Such tests cover the local sandbox and ledger protocol. Paid-provider billing,
+enterprise identity, deployment and multi-instance limits need separate evidence.
+
+## 7. Owner acceptance traceability
+
+The [Owner-approved goals §11](EIP_PROJECT_GOALS.md#11-acceptance-criteria--原始驗收矩陣適用現行三角色)
+define the original criteria. The Demo column describes static acceptance. The local API evidence uses the
+repository implementation and saved offline evaluation. The
+[Demo Acceptance Report](reviews/DEMO_ACCEPTANCE_REPORT.md#實際驗證) records the Phase 3 runs.
+
+| ID | Expected final behavior | Demo scope and evidence | Local backend evidence and final gap |
+|---|---|---|---|
+| F1-01 | Four evidence-grounded answers | Prototype answers and citations for Q1–Q4 | Saved Mock and retrieval evaluation. Real-provider human rubric pending. |
+| F1-02 | Paraphrases retain key facts | Tested language variants of each curated answer | Saved correlated paraphrase cases. Real-provider consistency pending. |
+| F1-03 | EN/ZH-TW/Mixed intent | 12 prompt checks in the browser | Saved offline evaluation across languages. Real-provider assessment pending. |
+| F1-04 | Authorized documents and images, cited with caption retrieval | Two public diagrams and original source links | Caption retrieval, ACL and image tests. No vision feature. |
+| F1-05 | Explain out-of-scope requests | Prototype `OUT_OF_SCOPE` and next action | Saved Mock refusal evidence. |
+| F1-06 | Decline when evidence is insufficient | Prototype `INSUFFICIENT_EVIDENCE` | Saved Mock declines the expected cases, with one code mismatch per split. |
+| F2-01 | Parse or clarify legitimate requests | Prototype aliases, EN/ZH/mixed, ambiguity, numeric errors and preserved input | Existing local parser tests. Phase 3 ambiguity behavior is specific to the static Demo. |
+| F2-02 | Different tool/period values agree with the database | All 90 Recorded packages and window CSV totals | Independent SQL in offline evaluation and numeric regression. |
+| F2-03 | Descriptive statistics reconcile independently | Recorded KPIs plus query/baseline comparisons | Independent pure-Python reference tests with stated tolerances. |
+| F2-04 | Diagnostic data is correctly joined and usable | Recorded state, recipe, chamber, sensors and events | Local data service and regression tests. |
+| F2-05 | CSV reconciles with submitted query and baseline | Browser download, filename and data checks across 90 packages | Export and analysis-frame regression. |
+| F2-06 | Explain incomplete coverage and preserve usable data | Recorded issues, scope, comparison limits and CSV | Known issues and completeness regression. |
+| SEC-01 | Restrict functions and documents by role | Prototype three-role exercise | Sandbox token, ACL and image tests. Production identity pending. |
+| SEC-02 | Deny non-Analyst equipment access and export | Viewer/Engineer cannot retrieve equipment or use the export controls in the Demo | Protected endpoint tests. Static JSON remains public synthetic data. |
+| SEC-03 | Prompt injection cannot bypass permissions and tool boundaries | Live injection enforcement is outside static Prototype verification | Local Mock/ACL/citation tests. Real-provider adversarial evaluation pending. |
+| COST-01 | Stop new paid calls at the personal daily limit | Simulated request allowance with fallback. No model-token consumption. | Sandbox token-cap reservation tests. Account-level paid measurement pending. |
+| COST-02 | Stop paid calls at the site budget and offer fallback | Quota and service-unavailable simulations exercise the static route | Local daily/monthly limits and fallback tests. Hosted budget validation pending. |
+| COST-03 | Concurrent calls cannot exceed the hard budget | Backend concurrency is outside static Demo verification | SQLite atomic reserve test. Shared deployment and retry behavior with paid provider pending. |
+| LOG-01 | Trace successful and rejected requests | Recorded local Mock monitoring and session feedback | Local structured-log and feedback tests. Deployed monitoring pending. |
+| LANG-01 | Equivalent bilingual output and limits | Bilingual browser matrix and independent output control | Local bilingual template coverage. Real-provider generation quality pending. |

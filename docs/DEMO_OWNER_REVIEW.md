@@ -1,5 +1,7 @@
 # Owner Review Guide
 
+> 前一階段的交付證據留存。請使用 [Demo Acceptance Report](reviews/DEMO_ACCEPTANCE_REPORT.md) 進行 Phase 3 驗收。
+
 ## 啟動與停止
 
 在 Repository 的 PowerShell 執行下列命令（Node.js 22 已驗證）。

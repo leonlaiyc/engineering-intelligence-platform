@@ -143,6 +143,6 @@ The data service detects and reports all four; it excludes NULL and negative rea
 
 ## 8. Analysis-ready export (CSV) data dictionary
 
-The chamber-day CSV export (`/api/equipment/export`) has one row per chamber-day for the requested window and its
+The chamber-day CSV export (`/api/equipment/export.csv`) has one row per chamber-day for the requested window and its
 baseline. Columns are documented in `DATA_DICTIONARY` in `backend/workbench/equipment/service.py` and returned by
 `/api/equipment/data-dictionary`. Every row carries `data_classification = SYNTHETIC`.

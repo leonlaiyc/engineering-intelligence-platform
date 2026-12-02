@@ -1,5 +1,7 @@
 # Engineering Intelligence Platform｜Demo 產品規格
 
+> 前一階段的產品規格留存。Phase 3 的展示需求已整合進 [PRD](PRD.md)，操作及驗證請見 [Demo Acceptance Report](reviews/DEMO_ACCEPTANCE_REPORT.md)。
+
 本版供 Owner 操作驗收。範圍為電漿蝕刻設備及腔體壓力控制，所有設備營運資料均為合成。參考來源以 Repository 的公開來源清單為準。
 
 ## 網站結構

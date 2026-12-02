@@ -1,5 +1,7 @@
 # Demo Browser Verification
 
+> 前一階段的交付證據留存。請使用 [Demo Acceptance Report](reviews/DEMO_ACCEPTANCE_REPORT.md) 進行 Phase 3 驗收。
+
 執行日期 2026-12-01。Windows PowerShell、Node.js 22.23.2、Headless Chromium 145.0.7632.6，以 Chrome DevTools Protocol 操作實際 DOM、鍵盤、下載及截圖。裝置寬度由瀏覽器模擬。測試使用與 GitHub Pages Project Site 相同形式的子路徑 `/engineering-intelligence-platform/`，由本機靜態 HTTP 伺服器提供。
 
 ## 結果

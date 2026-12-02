@@ -11,6 +11,7 @@ Usage: python scripts/build_site_data.py
 from __future__ import annotations
 
 import copy
+import argparse
 import html
 import json
 import re
@@ -132,6 +133,32 @@ def eval_block() -> dict:
                     "Paraphrases of the same question are correlated, so these counts are not independent samples."}
 
 
+def export_notebook() -> None:
+    """Export the saved notebook with a readable light-theme syntax palette."""
+    target = FRONT / "case-study"
+    target.mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, "-m", "nbconvert", "--to", "html", "--output-dir", str(target),
+                    "--output", "notebook", str(ROOT / "analytics" / "tool_productivity_investigation.ipynb")],
+                   check=True, capture_output=True)
+    notebook = target / "notebook.html"
+    style = """<style id="eip-notebook-contrast">
+.jp-Notebook .jp-Cell:not(.jp-mod-active) :is(.jp-InputPrompt, .jp-OutputPrompt) {
+  opacity: 1;
+  color: #445449;
+}
+[data-jp-theme-light="true"] {
+  --jp-mirror-editor-comment-color: #476148;
+  --jp-mirror-editor-number-color: #385c40;
+  --jp-mirror-editor-operator-color: #644b38;
+}
+</style>
+"""
+    original = notebook.read_text(encoding="utf-8")
+    if "</head>" not in original:
+        raise ValueError("nbconvert did not produce an HTML head")
+    notebook.write_text(original.replace("</head>", style + "</head>", 1), encoding="utf-8")
+
+
 def main() -> None:
     (FRONT / "data").mkdir(exist_ok=True)
     figs_dst = FRONT / "assets" / "case-study"
@@ -151,9 +178,7 @@ def main() -> None:
     (FRONT / "case-study").mkdir(exist_ok=True)
     report_md = (ROOT / "docs" / "case_study" / "CUSTOMER_FINDINGS_REPORT_TOOL_C.md").read_text(encoding="utf-8")
     (FRONT / "case-study" / "report.html").write_text(md_to_html(report_md, "Customer findings report: Tool C"), encoding="utf-8")
-    subprocess.run([sys.executable, "-m", "nbconvert", "--to", "html", "--output-dir", str(FRONT / "case-study"),
-                    "--output", "notebook", str(ROOT / "analytics" / "tool_productivity_investigation.ipynb")],
-                   check=True, capture_output=True)
+    export_notebook()
 
     manifest = json.loads((ROOT / "knowledge" / "source_manifest.json").read_text(encoding="utf-8"))
     experiments = json.loads((ROOT / "evaluation" / "experiments.json").read_text(encoding="utf-8"))
@@ -195,4 +220,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--notebook-only", action="store_true", help="Export the saved notebook without recording new examples.")
+    if parser.parse_args().notebook_only:
+        export_notebook()
+    else:
+        main()

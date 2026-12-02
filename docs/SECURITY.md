@@ -1,5 +1,7 @@
 # Security
 
+> The current design is in [Technical Design §9](TECHNICAL_DESIGN.md#9-authorization-and-security-boundaries). The [Evaluation Specification](EVALUATION_SPECIFICATION.md#7-owner-acceptance-traceability) maps the sandbox tests and deployment gaps. This GitHub security entry point retains the original review record below.
+
 This is a sandbox demo. The controls below are implemented and tested; passing tests show the absence of the
 tested failures, not the absence of all vulnerabilities.
 

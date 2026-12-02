@@ -19,7 +19,7 @@ export const list = (values, ordered = false) => {
 };
 export const detail = (label, content, open = false) => '<details' + (open ? ' open' : '') + '><summary>' + E(label) + '</summary>' + content + '</details>';
 export const dl = (pairs) => '<dl class="context">' + pairs.map(([k,v]) => '<dt>' + E(k) + '</dt><dd>' + E(v) + '</dd>').join("") + '</dl>';
-export const table = (heads, rows, label) => '<div class="table-wrap" role="region" tabindex="0" aria-label="' + E(label || heads[0]) +
+export const table = (heads, rows, label) => '<div class="table-wrap" role="region" tabindex="-1" aria-label="' + E(label || heads[0]) +
   '"><table>' + (label ? '<caption>' + E(label) + '</caption>' : '') + '<thead><tr>' +
   heads.map(h => '<th scope="col">' + E(h) + '</th>').join("") + '</tr></thead><tbody>' +
   rows.map(row => '<tr>' + row.map((cell, i) => i === 0 ? '<th scope="row">' + E(cell) + '</th>' : '<td>' + E(cell) + '</td>').join("") + '</tr>').join("") +
@@ -32,12 +32,23 @@ export const flow = (steps) => '<ol class="flow">' + steps.map(entry => {
 }).join("") + '</ol>';
 export const fmt = (value, digits = 1) => value == null ? "—" : Number(value).toLocaleString(state.lang, { maximumFractionDigits: digits });
 export const pct = (value) => value == null ? "—" : fmt(value * 100) + "%";
-export const delta = (value) => value == null ? "—" : (value > 0 ? "+" : "") + pct(value);
-export const recorded = () => L("Recorded Example", "Recorded Example｜錄製範例");
+export const delta = (value) => {
+  if (value == null) return "—";
+  if (Math.abs(value * 100) < 0.05) return "0%";
+  return (value > 0 ? "+" : "") + pct(value);
+};
+export const recorded = () => L("Recorded Example", "Recorded｜預存範例");
 export const prototype = () => L("Prototype", "Prototype｜原型");
 export const pressureFigure = () => figure("./assets/pressure-control-loop.svg",
   L("Chamber gauge feeds a controller that adjusts the throttle valve upstream of the vacuum pump.", "腔體壓力計將讀值送至控制器，由控制器調整真空泵上游的節流閥。"),
   L("Engineering Intelligence Platform · MIT · based on US 5,758,680 and Reactive-ion etching.", "EIP 原創示意圖 · MIT · 依據 US 5,758,680 與 Reactive-ion etching。"), 640, 360);
+export const etchingFigure = () => figure("./assets/rie-operation.svg",
+  L("Two electrodes create an electric field that accelerates ions toward the wafer surface.", "兩個電極形成電場，使離子加速朝向晶圓表面。"),
+  L("Public RIE schematic · Dollhous, modified by Adove1018 · Wikimedia Commons · CC BY-SA 3.0",
+    "公開的反應離子蝕刻示意圖 · Dollhous 原作、Adove1018 修改 · Wikimedia Commons · CC BY-SA 3.0"), 520, 452) +
+  '<div class="actions">' +
+  link("https://commons.wikimedia.org/wiki/File:Rieoperation.svg", L("Original image and attribution", "原圖及作者資料") + " ↗") +
+  link("https://creativecommons.org/licenses/by-sa/3.0/", L("Image license", "圖片授權") + " ↗") + '</div>';
 
 export async function json(path) {
   const response = await fetch(path);

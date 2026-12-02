@@ -1,5 +1,7 @@
 # Demo 功能狀態
 
+> 前一階段的交付證據留存。請使用 [Demo Acceptance Report](reviews/DEMO_ACCEPTANCE_REPORT.md) 進行 Phase 3 驗收。
+
 Demo 模式使用 Live、Recorded、Prototype。Backend Status 指 Repository 的服務狀態。Verification Status 指本輪可重現的瀏覽器查核項目，詳見 [Browser Verification Report](DEMO_BROWSER_VERIFICATION.md)。目前的本機驗收入口使用 Recorded 與 Prototype。
 
 | Feature ID | Website Section | Expected Behavior | Current Demo Mode | Backend Status | Verification Status |
