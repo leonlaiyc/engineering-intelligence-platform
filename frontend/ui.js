@@ -5,10 +5,19 @@ export const state = { lang: "en", role: "viewer", output: "auto", requests: 8, 
 export const L = (en, zh) => state.lang === "en" ? en : zh;
 export const copy = (en, zh, lang) => lang === "zh-Hant" ? zh : en;
 export const repo = "https://github.com/leonlaiyc/engineering-intelligence-platform";
-export const source = (path) => repo + "/blob/70fdf75/" + path;
+const evidenceRevision = "70fdf75";
+// Specifications follow the portfolio branch. Saved evaluation and notebook evidence stay pinned above.
+const specificationRevision = "main";
+export const source = (path) => repo + "/blob/" + evidenceRevision + "/" + path;
+export function specification(path) {
+  const preview = ["127.0.0.1", "localhost"].includes(location.hostname) &&
+    location.pathname.startsWith("/engineering-intelligence-platform/");
+  if (preview) return "./specifications/" + path.split("#")[0];
+  return repo + "/blob/" + specificationRevision + "/docs/" + path;
+}
 export const title = (name, intro, label = "") => '<div class="page-head">' +
   (label ? '<p class="eyebrow">' + E(label) + '</p>' : '') +
-  '<h1>' + E(name) + '</h1><p class="lead">' + E(intro) + '</p></div>';
+  '<h1>' + E(name) + '</h1>' + (intro ? '<p class="lead">' + E(intro) + '</p>' : '') + '</div>';
 export const link = (href, label, className = "") => '<a class="' + E(className) + '" href="' + E(href) + '">' + E(label) + '</a>';
 export const badge = (label, warn = false) => '<span class="status' + (warn ? ' warn' : '') + '">' + E(label) + '</span>';
 export const section = (name, content) => '<section class="stack space"><h2>' + E(name) + '</h2>' + content + '</section>';
@@ -38,7 +47,9 @@ export const delta = (value) => {
   return (value > 0 ? "+" : "") + pct(value);
 };
 export const recorded = () => L("Recorded Example", "Recorded｜預存範例");
-export const prototype = () => L("Prototype", "Prototype｜原型");
+export const responseCode = code => '<div class="response-code"><span>' + E(L("Code", "代碼")) +
+  ': <code translate="no">' + E(code) + '</code></span><button type="button" data-copy-code>' +
+  E(L("Copy code", "複製代碼")) + '</button><small role="status"></small></div>';
 export const pressureFigure = () => figure("./assets/pressure-control-loop.svg",
   L("Chamber gauge feeds a controller that adjusts the throttle valve upstream of the vacuum pump.", "腔體壓力計將讀值送至控制器，由控制器調整真空泵上游的節流閥。"),
   L("Engineering Intelligence Platform · MIT · based on US 5,758,680 and Reactive-ion etching.", "EIP 原創示意圖 · MIT · 依據 US 5,758,680 與 Reactive-ion etching。"), 640, 360);

@@ -1,64 +1,7 @@
-﻿import { E, L, copy, p, detail, list, link, table, dl, fmt, pct, delta, timeline, json } from "./ui.js";
+import { E, L, copy, p, detail, list, link, table, dl, fmt, pct, delta, timeline, responseCode, json } from "./ui.js";
 
 const cache = new Map();
-const small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
-const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-const chinese = "零一二三四五六七八九";
-
-function numberFrom(text) {
-  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
-  const words = text.toLowerCase().split(/[ -]/);
-  if (words.length === 1 && small.includes(words[0])) return small.indexOf(words[0]);
-  if (tens.includes(words[0])) return tens.indexOf(words[0]) * 10 + (words[1] ? small.indexOf(words[1]) : 0);
-  const normalized = text.replace(/[兩两]/g, "二").replace("〇", "零");
-  if (normalized.length === 1 && chinese.includes(normalized)) return chinese.indexOf(normalized);
-  const [a, b] = normalized.split("十");
-  if (b !== undefined) return (a ? chinese.indexOf(a) : 1) * 10 + (b ? chinese.indexOf(b) : 0);
-  return null;
-}
-
-export function parseEquipment(input) {
-  const q = input.normalize("NFKC").toLowerCase().replaceAll("−", "-");
-  const tools = new Set();
-  const withoutTools = q.replace(/(?:\b(?:tool|equipment)\b[\s_:#-]*|(?:機台|設備|機器)\s*)([a-z]|[a-z]*\d+[a-z0-9]*)\b|\b([a-z])\s*(?:機台|設備)/g,
-    (_, prefix, suffix) => {
-      tools.add(prefix ?? suffix);
-      return " @ ";
-    });
-  for (const match of withoutTools.matchAll(/(?:@|\b[a-z]\b)\s*(?:[,/&、]|and\b|or\b|和|與|及|或|到|至|[-–—~])\s*([a-z])\b/g)) {
-    tools.add(match[1]);
-  }
-
-  const english = tens.filter(Boolean).map(t => t + "(?:[ -](?:" + small.slice(1, 10).join("|") + "))?").concat(small).join("|");
-  const digits = "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)";
-  const hanDigits = "[零〇一二兩两三四五六七八九十]+";
-  const number = `(?:${digits}|(?:negative\\s+|minus\\s+)?\\b(?:${english})\\b|[負负]?${hanDigits}(?:[點点]${hanDigits})?)`;
-  const unit = "(?:days?\\b|d\\b|weeks?\\b|天|日|週)";
-  const connector = "(?:and\\b|or\\b|to\\b|through\\b|至|到|或|和|及|與|[,/、~–—-])";
-  const sharedUnit = new RegExp(`${number}\\s*(?:${unit})?\\s*${connector}\\s*${number}\\s*${unit}`);
-  const durations = [...withoutTools.matchAll(new RegExp(`(${number})\\s*(${unit})|(last|past|previous)\\s+(week|month)\\b|上週|最近一個月`, "g"))];
-  if (tools.size > 1 || durations.length > 1 || sharedUnit.test(withoutTools) ||
-      /\d{4}[-/]\d{1,2}[-/]\d{1,2}|(?:between|up to|less than|at least|at most|more than)\s|(?:不超過|至少|最多|以上|以下)/.test(withoutTools)) {
-    return { error: "AMBIGUOUS_PARAMETERS" };
-  }
-  const tool = [...tools][0]?.toUpperCase();
-  const duration = durations[0];
-  let days = null;
-  if (duration?.[1]) {
-    const raw = duration[1];
-    const negative = /^(?:negative\s+|minus\s+|[負负])/.test(raw);
-    const quantity = raw.replace(/^(?:negative\s+|minus\s+|[負负])/, "");
-    const value = /^[-+.\d]/.test(quantity) ? Number(quantity) : numberFrom(quantity);
-    days = value === null || /[.點点]/.test(quantity) || !Number.isInteger(value) ? NaN :
-      value * (negative ? -1 : 1) * (/week|週/.test(duration[2]) ? 7 : 1);
-  } else if (duration) {
-    days = /month|月/.test(duration[0]) ? 30 : 7;
-  }
-  if (tool && !["A", "B", "C"].includes(tool)) return { error: "INVALID_EQUIPMENT" };
-  if (days !== null && (!Number.isInteger(days) || days < 1 || days > 30)) return { error: "INVALID_TIME_RANGE" };
-  if (!tool || days === null) return { error: "CLARIFICATION_REQUIRED" };
-  return { tool, days };
-}
+export { parseEquipment } from "./equipment-params.js";
 
 export async function loadPackage(tool, days) {
   if (!cache.has(tool)) cache.set(tool, json("./data/tool-" + tool + ".json").catch(error => {
@@ -76,14 +19,18 @@ export async function loadPackage(tool, days) {
   };
 }
 
-const range = window => window ? window.start + " → " + window.end + " (" + window.days + " " + L("days", "天") + ")" : "—";
+const range = (window, unit = L("days", "天")) => window ? window.start + " → " + window.end + " (" + window.days + " " + unit + ")" : "—";
 const H = (en, zh) => '<h3>' + E(L(en, zh)) + '</h3>';
-const qualityLimits = [
-  "這些資料由模擬程式產生，只供 Demo 使用。",
-  "時間指標是各腔體的時數加總。一台設備的兩個腔體同時生產一小時，合計為兩個腔體小時。",
-  "同類設備的配方組成可能不同。若要比較處理速度，請用相同配方。",
-  "模擬資料假設晶圓處理不會跨過午夜。"
-];
+const technicalDatasetNotes = new Set([
+  "All data is synthetic and generated for demonstration; it does not describe real equipment.",
+  "Wafers never cross midnight in this dataset (simulation simplification)."
+]);
+const comparisonLimitsZh = {
+  "Time KPIs are chamber-hours; they are not wall-clock tool-hours.":
+    "時間指標是各腔體的時數加總。一台設備的兩個腔體同時生產一小時，合計為兩個腔體小時。",
+  "Comparable-tool comparison does not control for recipe mix; compare within recipe before drawing conclusions.":
+    "同類設備的配方組成可能不同。若要比較處理速度，請用相同配方。"
+};
 
 function qualityIssue(issue) {
   const { type, chamber_id: chamber, detail: raw } = issue;
@@ -181,34 +128,38 @@ function diagnostics({ pkg, sensors }, lang) {
       p(L("Downtime reason codes are listed in the equipment events table. The historical comparison shows scheduled and unscheduled time per day.", "停機原因代碼見設備事件表。歷史比較列有每日計畫與非計畫停機時數。")));
 }
 
-export function equipmentResult(result, lang) {
+export function equipmentResult(result, lang, { canExport = true, liveCode } = {}) {
   const { pkg } = result;
   const q = pkg.data_quality;
   const A = (en, zh) => copy(en, zh, lang);
   const hasStateGap = q.issues.some(issue => issue.type === "STATE_DATA_GAP");
+  const code = liveCode ?? q.status;
   return '<p lang="' + E(lang) + '">' + E(A("Operational data for Tool ", "營運資料｜Tool ") + pkg.request.tool_id + " · " +
     pkg.request.lookback_days + A(" days through snapshot", " 天，截至快照日")) + '</p>' +
     dl([[L("Window", "查詢期間"), range(pkg.window)], [L("Historical baseline", "歷史基準"), range(pkg.baseline_window)],
-      [L("Snapshot", "快照日期"), pkg.data_source.snapshot_date], [L("Dataset", "資料集"), "SYNTHETIC · " + pkg.data_source.dataset_version]]) +
-    (q.issues.length ? '<div class="notice warn"><strong>PARTIAL_DATA</strong>' +
-      p(L(`Issues for Tool ${pkg.request.tool_id} during ${range(pkg.window)}`, `Tool ${pkg.request.tool_id} 的資料缺漏與排除紀錄（${range(pkg.window)}）`)) +
-      list(q.issues.map(qualityIssue)) +
-      p(hasStateGap ? L("Output and state-time metrics describe the available records. Check the state gap before comparing production or utilization across periods or tools.",
+      [L("Snapshot", "快照日期"), pkg.data_source.snapshot_date]]) +
+    (q.issues.length ? '<div class="notice"><div lang="' + E(lang) + '"><h3>' +
+      E(A("Some data is incomplete", "部分資料不完整")) + '</h3>' +
+      p(A(`Issues for Tool ${pkg.request.tool_id} during ${range(pkg.window, "days")}`,
+        `Tool ${pkg.request.tool_id} 的資料缺漏與排除紀錄（${range(pkg.window, "天")}）`)) +
+      p(hasStateGap ? A("Output and state-time metrics describe the available records. Check the state gap before comparing production or utilization across periods or tools.",
         "產出與狀態時數按現有紀錄計算。跨期間或跨設備比較產出與利用率時，請把缺少的時段一併考量。") :
-        L("Recorded output and state-time metrics remain available. Compare pressure and valve summaries with care when sensor coverage differs across chambers or periods.",
-          "仍可使用產出與設備狀態時數。比較不同腔體或期間的壓力與閥門開度時，請先確認感測資料的涵蓋率。")) +
-      '<button type="button" data-quality>' + E(L("View data quality", "查看資料品質")) + '</button></div>' : "") +
-    '<div class="actions"><button type="button" data-export>' + E(L("Download analysis-ready CSV", "下載分析用 CSV")) + '</button>' +
+        A("Recorded output and state-time metrics remain available. Compare pressure and valve summaries with care when sensor coverage differs across chambers or periods.",
+          "仍可使用產出與設備狀態時數。比較不同腔體或期間的壓力與閥門開度時，請先確認感測資料的涵蓋率。")) + '</div>' +
+      '<div class="actions"><button type="button" data-quality>' + E(L("View data quality", "查看資料品質")) + '</button></div>' + responseCode(code) + '</div>' : "") +
+    '<div class="actions"><button type="button" data-export' + (canExport ? "" : " disabled") + '>' + E(L("Download analysis-ready CSV", "下載分析用 CSV")) + '</button>' +
     link("#dictionary", L("Data dictionary", "資料字典")) + '</div>' +
     '<p id="download-status" class="hint" role="status"></p>' +
     performance(result) + diagnostics(result, lang) +
     '<h3 id="data-quality" tabindex="-1">' + E(L("Data quality", "資料品質")) + '</h3>' +
-    p(q.status + " · " + L(q.data_source, "合成 SQLite 資料集（data/equipment.sqlite）")) +
+    p(L("Dataset version", "資料集版本") + " · " + pkg.data_source.dataset_version) +
     dl([[L("Known state time", "已知狀態時數"), pct(q.completeness.state_known_fraction)],
       [L("Sensor row coverage", "感測資料列涵蓋率"), pct(q.completeness.sensor_row_fraction)],
       [L("Available tables", "可用資料表"), q.available_tables.join(", ")]]) +
-    (q.issues.length ? list(q.issues.map(qualityIssue)) : p(L("No flagged issues in the window.", "這段期間沒有標記資料品質問題。"))) +
-    detail(L("Comparison limitations", "比較限制"), list(q.limitations.map((line, i) => L(line, qualityLimits[i] ?? line))));
+    (q.issues.length ? list(q.issues.map(qualityIssue)) : p(L("No flagged issues in the window.", "這段期間沒有標記資料品質問題。")) + responseCode(code)) +
+    (liveCode ? p(L("Quality counts cover the selected tool and query window. The baseline and peer-tool comparison can include other gaps.",
+      "品質統計涵蓋所選設備與查詢期間。基準期或其他設備可能有另外的資料缺漏。")) : "") +
+    detail(L("Comparison limitations", "比較限制"), list(q.limitations.filter(line => !technicalDatasetNotes.has(line)).map(line => L(line, comparisonLimitsZh[line] ?? line))));
 }
 
 export function download(result) {
@@ -219,10 +170,14 @@ export function download(result) {
   const selected = rows.filter(row => row[dayIndex] >= firstDay).map(row =>
     row.map((cell, index) => index === periodIndex ? (row[dayIndex] >= pkg.window.start ? "window" : "baseline") : cell));
   const csvText = [headers, ...selected].map(row => row.map(cell => /[",\r\n]/.test(cell) ? '"' + cell.replaceAll('"', '""') + '"' : cell).join(",")).join("\r\n") + "\r\n";
-  const url = URL.createObjectURL(new Blob([csvText], { type: "text/csv;charset=utf-8" }));
+  return saveCsv(new Blob([csvText], { type: "text/csv;charset=utf-8" }), pkg.request);
+}
+
+export function saveCsv(blob, { tool_id, lookback_days }) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "synthetic_tool_" + pkg.request.tool_id + "_" + pkg.window.days + "d_chamber_day.csv";
+  a.download = "synthetic_tool_" + tool_id + "_" + lookback_days + "d_chamber_day.csv";
   document.body.append(a);
   a.click();
   a.remove();

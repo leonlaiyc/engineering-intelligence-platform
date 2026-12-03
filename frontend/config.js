@@ -1,4 +1,4 @@
-// API base URL. Empty string = same origin (local `uvicorn` run serves this page).
-// On a static host without a backend (e.g. GitHub Pages) set this to the deployed API URL,
-// or leave it empty: the page detects the missing backend and shows recorded examples instead.
-window.EIW_API_BASE = window.EIW_API_BASE || "";
+// The 4174 loopback preview defaults to WP1 Live. Static hosts use Recorded when no base is configured.
+const localHost = location.hostname === "127.0.0.1";
+export const apiBase = window.EIW_API_BASE ??
+  (localHost && location.port === "4174" ? "http://127.0.0.1:8000" : "");

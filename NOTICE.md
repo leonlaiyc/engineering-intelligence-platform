@@ -13,4 +13,7 @@ cover the third-party text included in the knowledge index:
   [RIE diagram](https://commons.wikimedia.org/wiki/File:Rieoperation.svg) by Dollhous, modified by Adove1018,
   under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
-No vendor manuals or other all-rights-reserved documents are included. Equipment data is synthetic.
+The same attributions apply to the recorded excerpts in `frontend/data/site.json`. The Wikipedia excerpts
+are shortened and combined with citation labels under CC BY-SA 4.0. The patent excerpts use text from
+[US 5,758,680](https://patentimages.storage.googleapis.com/pdfs/US5758680.pdf). No patent PDF or drawing is
+distributed with the site. No vendor manuals are included. Equipment data is synthetic.

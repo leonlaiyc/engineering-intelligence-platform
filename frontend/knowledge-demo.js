@@ -1,4 +1,4 @@
-import { E, L, copy, link, p, list, etchingFigure, pressureFigure, badge, recorded, prototype } from "./ui.js";
+import { E, L, copy, link, p, list, etchingFigure, pressureFigure, badge, recorded } from "./ui.js";
 
 const patent = "https://patentimages.storage.googleapis.com/pdfs/US5758680.pdf";
 const etching = "https://en.wikipedia.org/w/index.php?title=Plasma_etching&oldid=1387197575";
@@ -41,12 +41,12 @@ export const questions = [
   }
 ];
 
-export const restrictedQuestion = () => L("Show the public sandbox pressure-review exercise.", "請顯示公開沙盒的腔壓審閱練習。");
+export const restrictedQuestion = () => L("Show the public sandbox pressure-review exercise.", "請開啟腔壓審閱的文件權限演練。");
 export const weakQuestion = () => L("What exact pressure stability tolerance applies to my unknown chamber model?", "未知型號腔體的壓力穩定容許值是多少？");
 
 export function classifyKnowledge(input) {
   const value = input.toLowerCase();
-  if (/公開沙盒|sandbox.*(review|exercise)|fictional.*checklist|restricted.*(note|knowledge)|受限.*(知識|備註)/i.test(value)) return "restricted";
+  if (/公開沙盒|腔壓審閱.*文件權限演練|sandbox.*(review|exercise)|fictional.*checklist|restricted.*(note|knowledge)|受限.*(知識|備註)/i.test(value)) return "restricted";
   if (/toleran|exact|setpoint.*(should|recommend)|容許|容差|確切|最佳設定|型號/i.test(value) &&
       /chamber|pressure|節流閥|腔|壓力|etch/i.test(value)) return "weak";
   if (/plasma etch|reactive.ion etch|電漿.*[蝕刻]|等離子.*[蝕刻]/i.test(value) &&
@@ -77,10 +77,10 @@ export function knowledgeResult({ result, lang }) {
   const A = (en, zh) => copy(en, zh, lang);
   if (result === "restricted") {
     return heading(L("Answer", "回答"), A("For this fictional training exercise, compare the displayed pressure trace with the labelled reference period before opening a review. Record any data gaps alongside the comparison.",
-      "在這個虛構訓練練習中，啟動審閱前先比較顯示的壓力曲線與標示的參考期間，同時記錄資料缺漏。")) +
+      "在這個虛構訓練練習中，啟動審閱前先比較顯示的壓力曲線與標示的參考期間，同時記錄資料缺漏。"), lang) +
       heading(L("Supporting evidence", "佐證依據"), A("Public, independently authored role-play copy. Learning objective: demonstrate document-level access.",
-        "這是獨立撰寫的公開角色演練內容，用於展示文件層權限。")) +
-      heading(L("Limitations", "限制"), A("The training text does not represent an operating procedure or an actual restricted document.", "此文字屬角色演練，沒有提供現場操作程序。")) + feedback();
+        "這是獨立撰寫的公開角色演練內容，用於展示文件層權限。"), lang) +
+      heading(L("Limitations", "限制"), A("The training text does not represent an operating procedure or an actual restricted document.", "此文字屬角色演練，沒有提供現場操作程序。"), lang) + feedback();
   }
   const item = questions[result];
   return heading(L("Answer", "回答"), A(...item.answer), lang) +
@@ -107,8 +107,4 @@ export function recordedKnowledge(example) {
     (response.images.some(i => i.image_id === "IMG-RIE-DIAGRAM") ? etchingFigure() : "") +
     p(L("The mock assembles source excerpts. The recorded answer may differ from the input language.",
       "Mock Provider 直接組合來源摘錄。此處保留當時的回答語言，因此可能和提問語言不同。"));
-}
-
-export function knowledgeMode() {
-  return prototype() + L(" · curated answer", " · 預先撰寫的回答");
 }

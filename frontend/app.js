@@ -1,6 +1,10 @@
-﻿import { $, E, L, state, title, p, list, link, table, detail, badge, prototype, recorded, json } from "./ui.js";
-import { questions, restrictedQuestion, weakQuestion, classifyKnowledge, knowledgeResult, knowledgeMode, recordedKnowledge } from "./knowledge-demo.js";
-import { parseEquipment, loadPackage, equipmentResult, download } from "./equipment-demo.js";
+﻿import { $, E, L, copy, state, title, p, list, link, table, detail, badge, recorded, responseCode, json } from "./ui.js";
+import { questions, restrictedQuestion, weakQuestion, knowledgeResult, recordedKnowledge, classifyKnowledge } from "./knowledge-demo.js";
+import { parseEquipment, loadPackage, equipmentResult, download, saveCsv } from "./equipment-demo.js";
+import { normalize } from "./equipment-params.js";
+import { routeIntent } from "./intent.js";
+import { apiBase } from "./config.js";
+import { askLive, createSession, expired, exportLive, LiveError } from "./live-api.js";
 import { overview, architecture, evaluation, improvement, references } from "./pages.js";
 import { caseStudy } from "./case-study.js";
 
@@ -15,7 +19,7 @@ function observeTables() {
   main.querySelectorAll(".table-wrap").forEach(table => scrollableTables.observe(table));
 }
 const names = {
-  overview: ["Overview", "總覽"], demo: ["Live Demo", "操作 Demo"], "case-study": ["Case Study", "分析案例"],
+  overview: ["Overview", "總覽"], demo: [apiBase ? "Live Demo" : "Interactive Demo", "操作 Demo"], "case-study": ["Case Study", "分析案例"],
   architecture: ["Architecture", "系統架構"], evaluation: ["Evaluation", "評估"],
   improvement: ["Improvement", "持續改善"], references: ["References", "參考資料"]
 };
@@ -23,11 +27,16 @@ const roles = { viewer: ["Viewer", "檢視者"], engineer: ["Engineer", "工程�
 const maxRequests = 8;
 const equipmentRequest = (tool, days) => L(`Provide operational data for Tool ${tool} over the past ${days} days.`,
   `請提供 Tool ${tool} 最近 ${days} 天的營運資料。`);
-const recordedPath = () => link(route === "equipment" ? "#recorded-equipment" : "#recorded",
+const recordedPath = type => link(type === "equipment" ? "#recorded-equipment" : "#recorded",
   L("Browse Recorded Examples", "查看預存範例") + " →", "button");
 const activeClass = active => active ? ' aria-current="page"' : "";
-const assistantName = type => type === "equipment" ? L("Equipment Data Assistant", "設備資料助理") : L("Engineering Knowledge Assistant", "工程知識助理");
-const started = { demo: { text: "", result: null }, equipment: { text: null, result: null, tool: "C", days: "7" } };
+const assistantName = () => L("AI Engineering Assistant", "AI 工程助理");
+const draft = { text: "", result: null, tool: "C", days: "7" };
+let mode = apiBase && new URLSearchParams(location.search).get("mode") !== "recorded" ? "live" : "recorded";
+let sessionContext;
+let exportTimer;
+let navigation = 0;
+let sampleLoading;
 let revision = 0;
 let articleData;
 let route = "";
@@ -41,7 +50,6 @@ function nav(active) {
   $("#nav").ariaLabel = L("Main navigation", "主要導覽");
   $("#skip").textContent = L("Skip to main content", "跳至主要內容");
   $("#ui-label").textContent = L("Interface language", "介面語言");
-  $("#footer-note").textContent = L("Synthetic equipment data · Local demo", "合成設備資料 · 本機 Demo");
   document.documentElement.lang = state.lang;
 }
 
@@ -57,27 +65,70 @@ const roleNotes = {
 
 function permissions() {
   const yes = L("Yes", "可"), no = L("No", "否");
-  return detail(L("Sandbox role permissions", "沙盒角色權限"), p(L(
+  return detail(L("Role permissions", "角色權限"), p(L(
     "These public role controls demonstrate the access model. The restricted exercise is fictional public copy.",
-    "切換沙盒角色可試用不同權限。標示受限的題目使用可公開閱讀的虛構教材。")) + table(
+    "切換模擬角色可試用不同權限。標示受限的題目使用可公開閱讀的虛構教材。")) + table(
     [L("Permission","權限"), ...Object.values(roles).map(r => L(...r))], [
       [L("General knowledge","一般知識"),yes,yes,yes],
       [L("Restricted knowledge exercise","受限知識演練"),no,yes,no],
       [L("Equipment data","設備資料"),no,no,yes],
       [L("Data export","資料匯出"),no,no,yes]
-    ], L("Permissions by sandbox role", "各沙盒角色的權限")));
+    ], L("Permissions by simulated role", "各模擬角色的權限")));
 }
 
 function roleControl() {
-  return '<div class="role-control"><label for="role">' + E(L("Sandbox role", "沙盒角色")) + '</label><select id="role">' +
+  return '<div class="role-control"><label for="role">' + E(L("Simulated role", "模擬角色")) + '</label><select id="role">' +
     options(Object.entries(roles).map(([r,n]) => [r,L(...n)]), state.role) + '</select><small class="hint" id="role-note">' +
     E(L(...roleNotes[state.role])) + '</small></div>';
 }
 
+const liveLabel = () => L("F2 Local Live", "F2 本機即時查詢");
+const recordedLabel = () => L("F2 Recorded", "F2 預存資料");
+
+function modeControl() {
+  const control = apiBase ? '<label for="execution-mode">' + E(L("Equipment data mode", "設備資料模式")) +
+    '</label><select id="execution-mode">' + options([["live", liveLabel()], ["recorded", recordedLabel()]], mode) + '</select>' :
+    badge(recordedLabel());
+  return '<div>' + control + '<small class="hint" id="session-status" role="status"></small></div>';
+}
+
+function updateSessionStatus() {
+  const status = $("#session-status");
+  if (!status) return;
+  const phase = sessionContext?.phase;
+  status.textContent = mode !== "live" ? "" : phase === "loading" ? L("Starting sandbox session…", "正在建立沙盒工作階段…") :
+    phase === "ready" ? L("Synthetic snapshot · sandbox session ready", "合成資料快照 · 沙盒工作階段已就緒") :
+    L("Submit to start a sandbox session.", "送出問題即可建立沙盒工作階段。");
+}
+
+function ensureSession() {
+  if (!sessionContext || sessionContext.phase === "failed" ||
+      (sessionContext.session && expired(sessionContext.session.expires_at))) {
+    const context = { phase: "loading" };
+    sessionContext = context;
+    context.pending = createSession(state.role).then(session => {
+      context.phase = "ready";
+      context.session = session;
+      return session;
+    }, error => {
+      context.phase = "failed";
+      context.error = error;
+      return null;
+    }).finally(() => {
+      if (context === sessionContext) updateSessionStatus();
+    });
+  }
+  updateSessionStatus();
+  return sessionContext;
+}
+
 function controlBar() {
-  return '<div class="controls"><div><label for="out-lang">' + E(L("Output language", "輸出語言")) +
-    '</label><select id="out-lang">' + options([["auto",L("Auto (match input)", "自動（依輸入）")],["en","English"],["zh-Hant","繁體中文"]],state.output) +
-    '</select></div><div><label for="scenario">' + E(L("Sandbox condition", "沙盒情境")) + '</label><select id="scenario">' +
+  const output = '<div><label for="out-lang">' + E(L("Output language", "回答語言")) +
+    '</label><select id="out-lang" aria-describedby="out-lang-hint">' + options([["auto",L("Auto (match input)", "自動（依輸入）")],["en","English"],["zh-Hant","繁體中文"]],state.output) +
+    '</select><small class="hint" id="out-lang-hint">' + E(L("Auto uses the interface language when it can’t identify the input language.",
+      "無法判斷輸入語言時，自動模式會使用介面語言。")) + '</small></div>';
+  if (mode === "live") return output;
+  return '<div class="controls">' + output + '<div><label for="scenario">' + E(L("Simulated condition", "模擬情境")) + '</label><select id="scenario">' +
     options([["normal",L("Normal", "正常")],["quota",L("Simulate quota exceeded", "模擬額度用完")],
       ["unavailable",L("Simulate service unavailable", "模擬服務中斷")]],state.scenario) + '</select></div>' +
     '<div class="control-status"><small class="hint">' + E(L("Simulated Usage · daily requests", "模擬用量 · 每日請求")) +
@@ -92,7 +143,7 @@ function quotaText() {
 }
 
 function suggestions() {
-  return '<p class="hint">' + E(L("Suggested questions", "建議問題")) + '</p><div class="suggestions">' +
+  return '<div class="suggestions">' +
     questions.map(({en,zh}, i) => '<button type="button" data-suggest="' + i + '">' + E(L(en,zh)) +
       '<small lang="' + L("zh-Hant","en") + '">' + E(L(zh,en)) + '</small></button>').join("") +
     '</div>' + detail(L("Try an edge case", "試用例外情境"), '<div class="suggestions">' +
@@ -102,7 +153,7 @@ function suggestions() {
 }
 
 function equipmentInput() {
-  const { tool, days } = started.equipment;
+  const { tool, days } = draft;
   return '<fieldset><legend>' + E(L("Help write a query", "協助撰寫查詢")) + '</legend><div class="fields">' +
     '<label for="tool">' + E(L("Tool", "機台")) + '<select id="tool">' +
     options(["A","B","C"].map(t => [t,"Tool "+t]),tool) + '</select></label><label for="days">' +
@@ -113,160 +164,274 @@ function equipmentInput() {
       '">' + E(L(...[["Invalid equipment","無效設備"],["Invalid time range","無效天數"],["Missing days","缺少天數"]][i])) + '</button>').join("") + '</div>');
 }
 
-function assistant(type) {
-  const equip = type === "equipment";
-  return title(L("Live Demo", "操作 Demo"), L("Try both assistants with the sandbox roles.", "選擇沙盒角色，試用兩種助理。")) +
-    '<nav class="tabs" aria-label="' + E(L("Assistants", "助理")) + '"><a href="#demo"' + activeClass(!equip) + '>' +
-    E(assistantName("demo")) + '</a><a href="#equipment"' + activeClass(equip) + '>' + E(assistantName("equipment")) + '</a></nav>' +
-    '<div class="workspace"><form id="query" class="panel stack" novalidate><div><h2>' + E(L("Request", "請求")) + '</h2>' +
-    p(equip ? L("Recorded synthetic data. Analyst required to query and export Tool A–C for 1–30 days through the snapshot date.",
-      "查詢與匯出需要 Analyst 角色。這裡使用預存的合成資料，可查 Tool A–C 截至快照日的 1–30 天資料。") :
-      L("Prototype · Curated answers on etching and pressure control.", "原型 · 由預先撰寫的回答介紹電漿蝕刻與腔壓控制。")) + '</div>' +
-    roleControl() +
-    '<div><label class="form-label" for="question">' + E(equip ? L("Operational data request", "設備資料請求") : L("Question", "問題")) +
-    '</label><textarea id="question" maxlength="500" aria-describedby="question-hint">' + E(started[type].text ?? equipmentRequest("C", 7)) +
+function assistant() {
+  return title(assistantName()) +
+    '<div class="workspace"><section class="panel stack" aria-labelledby="settings-heading"><h2 id="settings-heading">' +
+    E(L("Simulation settings", "模擬設定")) + '</h2><div class="simulation-settings">' + roleControl() + modeControl() +
+    detail(mode === "live" ? L("Answer language and permissions", "回答語言及權限") :
+      L("Answer language, usage and permissions", "回答語言、用量及權限"), controlBar() + permissions()) +
+    '</div></section>' +
+    '<form id="query" class="panel stack"><h2>' + E(L("Ask a question", "輸入問題")) + '</h2>' +
+    '<div><label class="sr" for="question">' + E(L("Engineering question or data request", "工程問題或設備資料查詢")) +
+    '</label><textarea id="question" maxlength="500" aria-describedby="question-hint" placeholder="' +
+    E(L("e.g. Show Tool C data for the past 7 days", "例如：請提供 Tool C 最近七天的營運資料")) + '">' + E(draft.text) +
     '</textarea><small class="hint" id="question-hint">' + E(L("English, Traditional Chinese or mixed input · 500 characters", "英文、繁體中文或混合輸入 · 500 字元")) + '</small></div>' +
-    '<div class="actions"><button type="submit" class="primary" id="submit">' + E(equip ? L("Get data package", "取得資料包") : L("Ask question", "送出問題")) +
+    '<div class="actions"><button type="submit" class="primary" id="submit">' + E(L("Submit question", "送出問題")) +
     '</button><button type="button" data-fill="clear">' + E(L("Clear", "清除")) + '</button></div>' +
-    (equip ? equipmentInput() : suggestions()) + detail(L("Language, usage and sandbox conditions", "輸出語言、額度與沙盒情境"), controlBar()) +
-    permissions() + '</form><section class="sheet result" id="result" aria-labelledby="result-heading" aria-busy="false">' +
-    '</section></div><div id="announcer" class="sr" role="status"></div>';
+    '<div class="split"><div class="stack"><h3>' + E(L("Engineering knowledge", "工程知識")) + '</h3>' + suggestions() +
+    '</div><div class="stack"><h3>' + E(L("Equipment data", "設備資料")) + '</h3><div class="suggestions">' +
+    '<button type="button" data-fill="sample">' + E(equipmentRequest("C", 7)) + '</button></div>' +
+    detail(L("Build an equipment query", "組合設備查詢條件"), equipmentInput()) + '</div></div></form>' +
+    '<section class="sheet result" id="result" aria-labelledby="result-heading" aria-busy="false"></section></div>' +
+    '<div id="announcer" class="sr" role="status"></div>';
 }
 
-const fallback = () => '<div class="actions">' + recordedPath() + '</div>';
+const fallback = type => '<div class="actions">' + recordedPath(type) + '</div>';
 const errors = {
+  AMBIGUOUS_INTENT: ["Question needs clarification", "請補充查詢目的"],
+  MIXED_INTENT: ["Two requests in one question", "一句話包含兩種查詢"],
+  UNSUPPORTED_DIAGNOSIS: ["Root-cause diagnosis unavailable", "目前無法判定故障原因"],
   ACCESS_DENIED: ["Access denied", "拒絕存取"],
-  OUT_OF_SCOPE: ["Out of scope", "超出範圍"],
+  OUT_OF_SCOPE: ["I can’t answer this question yet", "目前無法回答這個問題"],
   INSUFFICIENT_EVIDENCE: ["Insufficient evidence", "證據不足"],
   INVALID_EQUIPMENT: ["Invalid equipment", "無效設備"],
   INVALID_TIME_RANGE: ["Invalid time range", "無效查詢期間"],
   AMBIGUOUS_PARAMETERS: ["Ambiguous parameters", "查詢條件不明確"],
-  CLARIFICATION_REQUIRED: ["Missing parameters", "缺少參數"],
+  CLARIFICATION_REQUIRED: ["I need a little more information", "請再補充一些資訊"],
   QUOTA_EXCEEDED: ["Quota exceeded", "已超過額度"],
-  SERVICE_UNAVAILABLE: ["Service unavailable", "服務無法使用"]
+  SERVICE_UNAVAILABLE: ["Service unavailable", "服務無法使用"],
+  UNAUTHORIZED: ["Sandbox session ended", "沙盒工作階段已結束"],
+  INVALID_RESPONSE: ["The local API sent an unreadable response", "無法讀取本機 API 的回應"],
+  TIMEOUT: ["The local API timed out", "本機 API 回應逾時"],
+  NOT_FOUND: ["CSV result is no longer available", "此查詢的 CSV 已無法取得"]
 };
 
 function errorMessage(value, type) {
   const messages = {
+    AMBIGUOUS_INTENT: ["Ask about an engineering principle, or request a specific tool and historical period.", "請說明想了解哪個工程原理，或指定要查詢的機台與回溯天數。"],
+    MIXED_INTENT: ["Submit the engineering question and the equipment data request separately.", "請把工程知識問題和設備資料分成兩次查詢。"],
+    UNSUPPORTED_DIAGNOSIS: ["The demo can provide operating records for investigation. An equipment engineer needs to confirm the cause.", "可以先查設備營運紀錄，再由設備工程師查證故障原因。"],
     ACCESS_DENIED: type === "equipment" ? ["Switch to Analyst to retrieve and export equipment data.", "請切換至 Analyst（分析師）以查詢及匯出設備資料。"] :
       ["The document exercise requires the Engineer role. Switch roles and ask the same question again.", "這題需要 Engineer 角色才能查看文件。切換角色後，可直接再送出原問題。"],
-    OUT_OF_SCOPE: ["Choose a suggested question about plasma etching or chamber pressure control.", "請選擇電漿蝕刻或腔壓控制相關的建議問題。"],
+    OUT_OF_SCOPE: ["I can help with engineering knowledge and equipment operations data. Try a question about one of those topics.",
+      "目前支援工程知識與設備營運資料查詢，請重新輸入相關問題。"],
     INSUFFICIENT_EVIDENCE: ["The public corpus does not establish that detail. Try a general question or consult documentation for your equipment.", "公開資料不足以確認該細節。請改問一般性問題或查閱對應設備的文件。"],
     INVALID_EQUIPMENT: ["Use Tool A, B or C.", "請指定 Tool A、B 或 C。"],
-    INVALID_TIME_RANGE: ["Use a whole number between 1 and 30 days.", "請指定 1–30 天的整數。"],
+    INVALID_TIME_RANGE: ["Choose a historical lookback of 1–30 whole days.", "請指定截至快照日的回溯天數，限 1–30 天的整數。"],
     AMBIGUOUS_PARAMETERS: ["Choose one tool and one lookback in whole days. Edit the request above and submit again.",
       "每次只能查一台設備與一個回溯天數。請修改原本的輸入，再送出查詢。"],
     CLARIFICATION_REQUIRED: type === "equipment" ? ["Specify both a tool and a number of days.", "請同時指定設備及天數。"] : ["Enter a question or choose a suggestion.", "請輸入問題或選擇建議。"],
-    QUOTA_EXCEEDED: ["This simulated daily allowance is exhausted. Recorded examples use no requests. Reset the sandbox usage to continue.", "模擬每日額度已用完。查看錄製範例不消耗請求，可重設沙盒額度後繼續。"],
-    SERVICE_UNAVAILABLE: ["This path is unavailable. The static Recorded Examples remain available as a fallback.", "目前無法完成查詢。你可以繼續查看預存範例。"]
+    QUOTA_EXCEEDED: ["This simulated daily allowance is exhausted. Recorded examples use no requests. Reset the simulated usage to continue.", "模擬每日額度已用完。查看錄製範例不消耗請求，可重設模擬額度後繼續。"],
+    SERVICE_UNAVAILABLE: ["The request did not complete. Check the local service and try again, or open Recorded Examples.",
+      "查詢未完成。請確認本機服務後重試，或開啟預存範例。"],
+    UNAUTHORIZED: ["Submit again to start a new session for this role.", "請重新送出，以這個角色建立新的工作階段。"],
+    INVALID_RESPONSE: ["The request did not complete. Check the local service and try again.", "查詢未完成。請確認本機服務後重試。"],
+    TIMEOUT: ["Wait a moment and submit the query again.", "請稍候再送出查詢。"]
   };
   return messages[value];
 }
 
-function renderResult(type, announce = false) {
-  const value = started[type].result;
+function renderResult(announce = false) {
+  const value = draft.result;
   const el = $("#result");
   el.ariaBusy = String(value?.kind === "loading");
-  const isEquipment = type === "equipment";
-  let mode = value?.kind === "data" ? recorded() : isEquipment && !value ? prototype() + " / " + recorded() :
-    value?.kind === "knowledge" && value.result !== "restricted" ? knowledgeMode() : prototype();
-  const heading = '<div class="result-head"><h2 id="result-heading" tabindex="-1">' + E(assistantName(type)) + '</h2>' + badge(mode) + '</div>';
+  const resultLabel = value?.kind === "data" ? L("Equipment data", "設備資料") :
+    value?.kind === "knowledge" ? L("Knowledge answer", "知識回答") : L("Result", "回答與查詢結果");
+  const heading = '<div class="result-head"><h2 id="result-heading" tabindex="-1">' + E(resultLabel) + '</h2></div>';
   let body;
-  let announcement = "";
+  let announcement = "", announcementLang = state.lang;
   if (!value) {
-    body = '<div class="blank"><h3>' + E(L("Your result appears here", "查詢結果會顯示在這裡")) + '</h3>' +
-      p(isEquipment ? L("Select Analyst and submit a query to see comparisons, diagnostics and CSV export.",
-        "切換為分析師並送出查詢，查看比較、診斷相關資料與 CSV。") :
-        L("Choose a question or enter your own wording. The interactive answers are curated prototypes.", "選擇問題或以自己的方式提問。互動回答為預先撰寫的原型。")) + fallback() + '</div>';
+    body = '<div class="blank">' + p(L("Submit a question to see the answer here. You can also browse saved examples.",
+      "送出問題後，即可在這裡查看回答或資料。也可以直接查看預存範例。")) + fallback() + '</div>';
   } else if (value.kind === "loading") {
     announcement = L("Processing request…", "處理請求中…");
     body = '<div class="notice">' + p(announcement) + '</div>';
   } else if (value.kind === "error") {
-    announcement = L(...errors[value.code]);
-    const A = (en, zh) => value.lang === "zh-Hant" ? zh : en;
-    body = '<div class="notice warn"><h3>' + E(announcement) + '</h3><p lang="' + E(value.lang) + '">' +
-      E(A(...errorMessage(value.code, type))) + '</p><small><code>' + E(value.code) + '</code></small></div>' +
-      (value.code === "QUOTA_EXCEEDED" || value.code === "SERVICE_UNAVAILABLE" ? fallback() : "") +
+    announcementLang = value.lang;
+    const A = ([en, zh] = errors.SERVICE_UNAVAILABLE) => copy(en, zh, value.lang);
+    announcement = value.message || A(errors[value.code]);
+    const serviceCondition = ["QUOTA_EXCEEDED", "SERVICE_UNAVAILABLE"].includes(value.code);
+    body = '<div class="notice' + (serviceCondition ? ' warn' : '') + '"><div lang="' + E(value.lang) +
+      '"><h3>' + E(announcement) + '</h3>' + p(value.action || A(errorMessage(value.code, value.type))) + '</div>' +
+      responseCode(value.code) + '</div>' +
+      (value.code === "QUOTA_EXCEEDED" || value.code === "SERVICE_UNAVAILABLE" ? fallback(value.type) : "") +
       (value.code === "QUOTA_EXCEEDED" ? '<div class="actions"><button type="button" data-reset>' +
         E(L("Reset simulated usage", "重設模擬用量")) + '</button></div>' : "");
   } else if (value.kind === "data") {
     announcement = L("Equipment data ready", "設備資料已就緒");
-    body = equipmentResult(value.data, value.lang);
+    body = '<div class="response-body">' + equipmentResult(value.data, value.lang, {
+      canExport: value.source !== "live" || (!value.exportState && !expired(value.answer.result_expires_at)),
+      liveCode: value.answer?.code
+    }) + '</div>';
   } else {
     announcement = L("Knowledge answer ready", "知識回答已就緒");
-    body = knowledgeResult(value);
+    body = '<div class="response-body knowledge-result">' + knowledgeResult(value) + '</div>';
   }
-  el.innerHTML = heading + (value && value.kind !== "loading" ?
+  const submitted = value?.query ? '<p class="submitted-question"><strong>' + E(L("Submitted question", "送出的問題")) +
+    '</strong> <bdi>' + E(value.query) + '</bdi></p>' : "";
+  const source = value?.source === "live" ? liveLabel() : value?.source === "recorded" ? recordedLabel() :
+    value?.source === "prototype" ? L("F1 Prototype", "F1 知識原型") : "";
+  const requestId = value?.answer?.request_id ?? value?.requestId;
+  const provenance = source || requestId ? '<p class="hint">' + E([source,
+    requestId ? L("API request ID · ", "API 請求 ID · ") + requestId : ""].filter(Boolean).join(" · ")) + '</p>' : "";
+  el.innerHTML = heading + submitted + provenance + (value && value.kind !== "loading" ?
     '<p id="draft-note" class="notice" hidden>' + E(L("Draft edited. This result and any CSV correspond to the last submitted request.",
       "草稿已修改。畫面結果與可下載的 CSV 仍對應上一次送出的查詢。")) + '</p>' : "") + body;
-  updateDraftNote(type);
+  updateDraftNote();
+  if (value?.kind === "data" && value.source === "live") updateExportStatus(value);
   observeTables();
   if (feedbackValue && value?.kind === "knowledge") updateFeedback();
-  if (announce) $("#announcer").textContent = announcement;
+  if (announce) {
+    $("#announcer").lang = announcementLang;
+    $("#announcer").textContent = announcement;
+  }
 }
 
-function updateDraftNote(type) {
+function updateDraftNote() {
   const note = $("#draft-note");
-  if (note) note.hidden = $("#question").value === started[type].result.query;
+  if (note) note.hidden = $("#question").value === draft.result.query;
 }
 
 function syncBuilder(text) {
   const { tool, days, error } = parseEquipment(text);
   if (error) return;
-  Object.assign(started.equipment, { tool, days: String(days) });
+  Object.assign(draft, { tool, days: String(days) });
   $("#tool").value = tool;
   $("#days").value = days;
 }
 
 function outputLanguage(query) {
-  return state.output === "auto" ? (/\p{Script=Han}/u.test(query) ? "zh-Hant" : "en") : state.output;
+  if (state.output !== "auto") return state.output;
+  const text = query.normalize("NFKC");
+  if (/\p{Script=Han}/u.test(text)) return "zh-Hant";
+  return /(?=\p{Letter})\p{Script=Latin}/u.test(text) ? "en" : state.lang;
+}
+
+function prototypeResult(result, role) {
+  const code = result === "restricted" && role !== "engineer" ? "ACCESS_DENIED" :
+    result === "weak" ? "INSUFFICIENT_EVIDENCE" : result === "scope" ? "OUT_OF_SCOPE" : null;
+  return { kind: code ? "error" : "knowledge", source: "prototype", code, result };
 }
 
 async function submit(event) {
   event.preventDefault();
-  const type = route;
-  const current = started[type];
-  const draft = $("#question").value;
-  const query = draft.trim();
+  const original = $("#question").value;
+  const query = original.trim();
   const lang = outputLanguage(query);
   const run = ++revision;
+  clearTimeout(exportTimer);
   feedbackValue = "";
   const finish = (result) => {
     if (run !== revision) return;
-    current.result = { ...result, lang, query: draft };
-    if (route === type) {
-      const showResult = result.kind !== "loading" &&
-        (["submit", "question"].includes(document.activeElement.id) || document.activeElement === document.body);
-      renderResult(type, true);
-      if (showResult) {
-        $("#result-heading").focus();
-      }
-    }
+    draft.result = { lang, ...result, query: original };
+    const showResult = result.kind !== "loading" &&
+      (["submit", "question"].includes(document.activeElement.id) || document.activeElement === document.body);
+    renderResult(true);
+    if (showResult) $("#result-heading").focus();
   };
-  const err = code => finish({ kind: "error", code });
+  if (mode === "live") {
+    finish({ kind: "loading", source: "live" });
+    const context = ensureSession();
+    const { output, lang: ui } = state;
+    const current = () => run === revision && context === sessionContext && mode === "live";
+    try {
+      const session = await context.pending;
+      if (!current()) return;
+      if (!session) throw context.error;
+      const reply = await askLive(session, original, output, ui);
+      if (!current()) return;
+      const { answer } = reply;
+      const common = { answer, lang: answer.output_language };
+      if (reply.kind === "prototype") {
+        return finish({ ...common, ...prototypeResult(classifyKnowledge(normalize(query)), session.role) });
+      }
+      if (reply.kind === "error") {
+        if (answer.code === "UNAUTHORIZED") {
+          sessionContext = undefined;
+          updateSessionStatus();
+        }
+        return finish({ ...common, kind: "error", source: "live", code: answer.code,
+          message: answer.message, action: answer.code === "UNAUTHORIZED" ? "" : answer.user_action });
+      }
+      finish({ ...common, kind: "data", source: "live", data: reply.data, session });
+      const accepted = draft.result;
+      exportTimer = setTimeout(() => {
+        if (draft.result === accepted && route === "demo") updateExportStatus(accepted);
+      }, Math.max(0, answer.result_expires_at * 1000 - Date.now() + 1));
+    } catch (error) {
+      const safe = error instanceof LiveError ? error : new LiveError("INVALID_RESPONSE", draft.result?.answer?.request_id);
+      finish({ kind: "error", source: "live", code: safe.code, requestId: safe.requestId });
+    }
+    return;
+  }
   finish({ kind: "loading" });
   await new Promise(resolve => setTimeout(resolve, 240));
   if (run !== revision) return;
+  const intent = routeIntent(query);
+  const err = code => finish({ kind: "error", code, type: intent.type });
   if (state.scenario === "unavailable") return err("SERVICE_UNAVAILABLE");
   if (state.scenario === "quota" || state.requests <= 0) return err("QUOTA_EXCEEDED");
   if (!query) return err("CLARIFICATION_REQUIRED");
   state.requests--;
-  if (route === type) $("#quota").textContent = quotaText();
-  if (type === "demo") {
-    const result = classifyKnowledge(query);
-    if (result === "restricted" && state.role !== "engineer") return err("ACCESS_DENIED");
-    if (result === "weak") return err("INSUFFICIENT_EVIDENCE");
-    if (result === "scope") return err("OUT_OF_SCOPE");
-    return finish({ kind: "knowledge", result });
-  }
+  $("#quota").textContent = quotaText();
+  if (intent.error) return err(intent.error);
+  if (intent.type === "knowledge") return finish(prototypeResult(intent.knowledge, state.role));
   if (state.role !== "analyst") return err("ACCESS_DENIED");
   const { tool, days, error } = parseEquipment(query);
   if (error) return err(error);
   try {
-    finish({ kind: "data", data: await loadPackage(tool, days) });
+    finish({ kind: "data", source: "recorded", data: await loadPackage(tool, days) });
   } catch {
     err("SERVICE_UNAVAILABLE");
   }
+}
+
+const exportMessages = {
+  pending: ["Preparing CSV…", "正在準備 CSV…"],
+  expired: ["CSV has expired. Submit the query again.", "CSV 已過期。請重新提交查詢。"],
+  NOT_FOUND: ["This CSV is no longer available. Submit the query again.", "此 CSV 已無法取得。請重新提交查詢。"],
+  UNAUTHORIZED: ["The sandbox session ended. Submit the query again.", "沙盒工作階段已結束。請重新提交查詢。"],
+  ACCESS_DENIED: ["The API denied this export. Check your role and submit again.", "API 拒絕匯出。請確認角色後重新提交查詢。"],
+  TIMEOUT: ["CSV export timed out. Try downloading again.", "CSV 匯出逾時。請重試下載。"],
+  INVALID_RESPONSE: ["The API did not return a readable CSV. Try again.", "API 未回傳可讀的 CSV。請重試下載。"],
+  SERVICE_UNAVAILABLE: ["CSV export failed. Check the local API and try again.", "CSV 匯出失敗。請確認本機 API 後重試。"]
+};
+
+function updateExportStatus(result) {
+  const button = $("#result [data-export]");
+  const status = $("#result #download-status");
+  if (!button || !status) return;
+  const key = expired(result.answer.result_expires_at) ? "expired" : result.exportState ?? result.exportError;
+  button.disabled = key === "expired" || Boolean(result.exportState);
+  status.textContent = key ? L(...exportMessages[key]) :
+    result.filename ? L("Download started · ", "開始下載 · ") + result.filename : "";
+}
+
+async function downloadLive(result) {
+  if (result.exportState || expired(result.answer.result_expires_at) || result.session !== sessionContext?.session) return;
+  const startingPage = navigation;
+  const current = () => navigation === startingPage && route === "demo" && draft.result === result &&
+    mode === "live" && sessionContext?.session === result.session;
+  result.exportState = "pending";
+  result.exportError = null;
+  result.filename = null;
+  updateExportStatus(result);
+  try {
+    const blob = await exportLive(result.session, result.answer.result_reference);
+    if (current() && !expired(result.answer.result_expires_at)) {
+      result.filename = saveCsv(blob, result.answer.parameters);
+    }
+    result.exportState = null;
+  } catch (error) {
+    const code = error instanceof LiveError ? error.code : "SERVICE_UNAVAILABLE";
+    if (code === "UNAUTHORIZED" && current()) {
+      sessionContext = undefined;
+      updateSessionStatus();
+    }
+    result.exportState = ["NOT_FOUND", "UNAUTHORIZED", "ACCESS_DENIED"].includes(code) ? code : null;
+    result.exportError = code;
+  }
+  if (draft.result === result && route === "demo") updateExportStatus(result);
 }
 
 function gallery(site, sample, fromEquipment = false) {
@@ -280,29 +445,30 @@ function gallery(site, sample, fromEquipment = false) {
         L("Switch to Analyst to view and export this data package.", "請切換至 Analyst 角色，才能查看及匯出這份資料。")), fromEquipment || state.role === "analyst");
   return title(L("Recorded Examples", "預存範例"), L("Static fallback from prior local runs. Browsing these examples uses no simulated requests.",
     "這裡保留了先前在本機執行的結果。即使服務中斷或額度用完，仍可以查看。")) +
-    '<div class="actions">' + link(fromEquipment ? "#equipment" : "#demo",
-      L("Return to " + assistantName(fromEquipment ? "equipment" : "demo"),
-        "返回" + assistantName(fromEquipment ? "equipment" : "demo")), "button") +
-    '<label for="recorded-role">' + E(L("Sandbox role", "沙盒角色")) + '</label><select id="recorded-role">' +
+    '<div class="actions">' + link("#demo", L("Return to the Engineering Assistant", "返回工程助理"), "button") +
+    '<label for="recorded-role">' + E(L("Simulated role", "模擬角色")) + '</label><select id="recorded-role">' +
     options(Object.entries(roles).map(([r,n]) => [r,L(...n)]),state.role) + '</select></div>' +
-    (state.scenario === "normal" ? "" : p(L("To retry, return to the assistant and select Normal under sandbox conditions.",
-      "回到原助理後，請在沙盒情境選擇「正常」，再試一次。"))) +
+    (state.scenario === "normal" ? "" : p(L("To retry, return to the assistant and select Normal under simulation settings.",
+      "回到原助理後，請在模擬情境選擇「正常」，再試一次。"))) +
     '<div class="stack space">' + (fromEquipment ? equipment + knowledge : knowledge + equipment) + '</div>';
 }
 
 function render({ focus = false } = {}) {
   const { site, evidence, sample } = articleData;
   let hash = currentRoute();
-  if (hash === "equipment-case") {
-    Object.assign(started.equipment, { text: equipmentRequest("C", 7), result: null, tool: "C", days: "7" });
-    revision++;
-    history.replaceState(null, "", "#equipment");
-    hash = "equipment";
+  if (hash === "equipment-case" || hash === "knowledge-case" || hash === "equipment") {
+    if (hash !== "equipment" || !draft.text) {
+      resetActiveResults();
+      Object.assign(draft, { text: hash === "knowledge-case" ? L(questions[2].en, questions[2].zh) : equipmentRequest("C", 7),
+        tool: "C", days: "7" });
+    }
+    history.replaceState(null, "", "#demo");
+    hash = "demo";
   }
   const routes = {
-    overview: () => overview(evidence, sample), demo: () => assistant("demo"), equipment: () => assistant("equipment"),
-    recorded: () => gallery(site, sample), "recorded-equipment": () => gallery(site, sample, true), "case-study": () => caseStudy(site, evidence),
-    methodology: () => caseStudy(site, evidence), architecture, evaluation: () => evaluation(site),
+    overview: () => overview(), demo: assistant,
+    recorded: () => gallery(site, sample), "recorded-equipment": () => gallery(site, sample, true), "case-study": () => caseStudy(site, evidence, sample),
+    methodology: () => caseStudy(site, evidence, sample), architecture, evaluation: () => evaluation(site),
     improvement: () => improvement(site), references: () => references(site, evidence, false),
     dictionary: () => references(site, evidence, true)
   };
@@ -311,8 +477,15 @@ function render({ focus = false } = {}) {
   const navRoute = { equipment: "demo", recorded: "demo", "recorded-equipment": "demo", methodology: "case-study", dictionary: "references" }[route] ?? route;
   nav(navRoute);
   main.innerHTML = routes[route]();
-  if (route === "demo" || route === "equipment") renderResult(route);
+  if (route === "demo") renderResult();
   else observeTables();
+  if (route === "demo") updateSessionStatus();
+  if (sample === undefined && ["recorded", "recorded-equipment", "case-study", "methodology"].includes(route) && !sampleLoading) {
+    sampleLoading = loadPackage("C", 7).catch(() => null).then(value => {
+      articleData.sample = value;
+      if (["recorded", "recorded-equipment", "case-study", "methodology"].includes(route)) render();
+    });
+  }
   if (route === "methodology" || route === "dictionary") {
     const target = route === "methodology" ? $("#methodology") : $("details[open] summary");
     target?.setAttribute("tabindex", "-1");
@@ -327,8 +500,9 @@ function render({ focus = false } = {}) {
 
 function resetActiveResults() {
   revision++;
+  clearTimeout(exportTimer);
   feedbackValue = "";
-  for (const input of Object.values(started)) input.result = null;
+  draft.result = null;
 }
 
 function updateFeedback() {
@@ -342,35 +516,62 @@ main.addEventListener("submit", event => {
 main.addEventListener("input", event => {
   const { id, value } = event.target;
   if (id === "question") {
-    started[route].text = value;
-    if (route === "equipment") syncBuilder(value);
-    updateDraftNote(route);
+    draft.text = value;
+    syncBuilder(value);
+    updateDraftNote();
   }
-  if (id === "tool" || id === "days") started.equipment[id] = value;
+  if (id === "tool" || id === "days") draft[id] = value;
 });
 main.addEventListener("change", event => {
   const { id, value } = event.target;
   if (id === "role" || id === "recorded-role") {
     state.role = value;
+    sessionContext = undefined;
     resetActiveResults();
     if (id === "recorded-role") { render(); $("#recorded-role").focus(); }
-    else { $("#role-note").textContent = L(...roleNotes[value]); renderResult(route); }
+    else { $("#role-note").textContent = L(...roleNotes[value]); renderResult(); }
+    if (mode === "live") ensureSession();
   }
-  if (id === "out-lang" || id === "scenario") {
-    if (id === "out-lang") state.output = value;
-    else state.scenario = value;
+  if (id === "out-lang") state.output = value;
+  if (id === "scenario") {
+    state.scenario = value;
+    if (mode === "live") return;
     resetActiveResults();
     $("#quota").textContent = quotaText();
-    renderResult(route);
+    renderResult();
+  }
+  if (id === "execution-mode") {
+    mode = value;
+    sessionContext = undefined;
+    resetActiveResults();
+    render();
+    $("#execution-mode").focus();
   }
 });
-main.addEventListener("click", event => {
+main.addEventListener("click", async event => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.hasAttribute("data-copy-code")) {
+    const row = button.closest(".response-code");
+    const code = row.querySelector("code");
+    const status = row.querySelector("[role=status]");
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      status.textContent = L("Code copied.", "已複製代碼。");
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = L("Code selected. Copy it manually.", "已選取代碼，請手動複製。");
+    }
+    return;
+  }
   const { suggest, fill, feedback } = button.dataset;
   if (suggest !== undefined || fill !== undefined) {
     const fields = {
-      clear: "", restricted: restrictedQuestion(), weak: weakQuestion(),
+      clear: "", sample: equipmentRequest("C", 7), restricted: restrictedQuestion(), weak: weakQuestion(),
       scope: L("What is the weather in Taipei?", "臺北的天氣如何？"),
       invalid_tool: "Tool D, past seven days", invalid_range: L("Tool A over the past 45 days", "Tool A 最近 45 天"),
       missing: L("Tool B operating data", "Tool B 營運資料")
@@ -390,11 +591,12 @@ main.addEventListener("click", event => {
     $("#scenario").value = "normal";
     $("#quota").textContent = quotaText();
     resetActiveResults();
-    renderResult(route);
+    renderResult();
     $("#question").focus();
   }
   if (button.hasAttribute("data-export") && state.role === "analyst") {
-    const result = route.startsWith("recorded") ? articleData.sample : started.equipment.result?.data;
+    if (route === "demo" && draft.result?.source === "live") return downloadLive(draft.result);
+    const result = route.startsWith("recorded") ? articleData.sample : draft.result?.data;
     if (result) {
       const filename = download(result);
       $("#download-status").textContent = L("Download started · ", "開始下載 · ") + filename;
@@ -407,20 +609,21 @@ $("#ui-lang").addEventListener("change", event => {
 });
 window.addEventListener("hashchange", () => {
   if (!articleData) return;
-  if (["demo","equipment"].includes(route) && started[route].result?.kind === "loading") {
+  navigation++;
+  if (route === "demo" && draft.result?.kind === "loading") {
     revision++;
-    started[route].result = null;
+    draft.result = null;
   }
   render({ focus: true });
 });
 
 try {
-  const [site, evidence, sample] = await Promise.all([
-    json("./data/site.json"), json("./data/demo-evidence.json"), loadPackage("C", 7).catch(() => null)
+  const [site, evidence] = await Promise.all([
+    json("./data/site.json"), json("./data/demo-evidence.json")
   ]);
-  articleData = { site, evidence, sample };
+  articleData = { site, evidence };
   render();
 } catch {
   main.innerHTML = '<div class="notice warn" role="alert"><h1>Demo data unavailable</h1><p>Open this site through the local HTTP preview.</p>' +
-    link("./case-study/report.html", "Open the customer findings report") + '</div>';
+    link("./case-study/report.html", "Open the English findings report") + '</div>';
 }

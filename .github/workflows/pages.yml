@@ -18,8 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Prepare static portfolio
+        run: |
+          mkdir -p "$RUNNER_TEMP/portfolio"
+          git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP/portfolio" --strip-components=1
+          printf 'export const apiBase = "";\n' > "$RUNNER_TEMP/portfolio/config.js"
+          cp LICENSE NOTICE.md "$RUNNER_TEMP/portfolio/"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend
+          path: ${{ runner.temp }}/portfolio
       - id: deployment
         uses: actions/deploy-pages@v4

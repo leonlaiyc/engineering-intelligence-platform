@@ -1,24 +1,18 @@
 # Project Status
 
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 ## Current phase
 
-P0-P5 complete and verified locally. P6 artefacts written (Dockerfile, CI, Pages workflow, static fallback,
-reports) but the Docker build and CI have **not been executed** (no Docker on the development machine, no Git
-remote). P7 started: one improvement cycle (baseline -> two controlled experiments -> one adopted -> one held-out
-release run) on retrieval behaviour with the mock provider; real-model experiments pending.
+The Owner approved Gate A and Scope Freeze on 2026-12-03. The [public portfolio](https://leonlaiyc.github.io/engineering-intelligence-platform/) is a static release, with Portfolio Release Owner Acceptance pending.
 
-| Phase | Status | Evidence |
-|---|---|---|
-| P0 Specification and research | Done | `docs/PRD.md`, `TECHNICAL_DESIGN.md`, `DATA_SPECIFICATION.md`, `EVALUATION_SPECIFICATION.md`, `REFERENCES.md`, `knowledge/source_manifest.json` |
-| P1 Synthetic data foundation | Done | `backend/workbench/data/generator.py`; 19 tests in `tests/test_data_generator.py` |
-| P2 Equipment Data Assistant | Done | `backend/workbench/equipment/`; 32 tests vs an independent reference |
-| P3 Analytics case study (Milestone 1) | Done | `analytics/tool_productivity_investigation.ipynb` (executed), `docs/case_study/CUSTOMER_FINDINGS_REPORT_TOOL_C.md`, 5 tests incl. clean-kernel execution for another tool |
-| P4 Engineering Knowledge Assistant | Done with mock provider | `backend/workbench/knowledge/`, `knowledge/index/`, evaluation results |
-| P5 Integration and governance | Done | API, frontend, roles, rate limits, budget ledger, logs, feedback; 125 security/application tests (67 + 58) |
-| P6 Public demo and evaluation | Partly done | Local full-stack run verified in a browser (desktop + mobile width); static fallback verified; Docker/CI/Pages not run |
-| P7 Continuous improvement | Started | `docs/EXPERIMENT_LOG.md` (EXP-001..003, NOTE-001), `docs/MONITORING_REPORT.md` (local test traffic) |
+| Scope | Status |
+|---|---|
+| Public Portfolio Release | GitHub Pages serves the Overview, Interactive Demo, six-step Tool C case study, System Architecture, Evaluation, Continuous Improvement, and References. |
+| Recorded / Prototype | F1 uses prepared answers. F2 uses 90 saved equipment results with synthetic data. Role simulation, language controls, charts, tables, and CSV run in the browser. |
+| Local Live | WP1 integrates F2 with the local FastAPI and SQLite sandbox on the development branch. WP1 Preflight and Owner Acceptance remain pending. |
+| Backend development | The backend runs locally. WP2 is pending acceptance after the WP1 gate. Real-provider verification, trusted identity, shared budget enforcement, and hosted operations remain pending. |
+| Remaining gates | Portfolio Release Owner Acceptance is separate from WP1 Preflight and Owner Acceptance, WP2 acceptance, and the WP3 Owner Cost Approval Gate. WP4–WP6 retain their existing order. |
 
 ## Architecture decisions (summary; details in TECHNICAL_DESIGN.md)
 
@@ -65,18 +59,15 @@ Hit Rate@5 12/12 and 8/8; false rejections 0; data assistant 6/6 on both splits.
 | Type | Item |
 |---|---|
 | Missing credentials | No LLM API key: real answer quality, cost per request and real-model experiments are not measured. |
-| External services | No Git remote, no cloud account: CI, Docker build, GitHub Pages and the hosted API have not run. Docker is not installed locally. |
-| Licensing | Wikipedia text (CC BY-SA 4.0) is redistributed in the index with attribution (`NOTICE.md`); share-alike applies to that text. Patent text treated as not subject to copyright per USPTO's general position; owner should confirm comfort with this. Commons image is linked, not hosted. |
+| Deployment | The Pages workflow deploys the static portfolio. The main CI workflow covers tests and the Docker smoke test. The hosted API remains pending. |
+| Licensing | Wikipedia excerpts, patent references and the Wikimedia Commons diagram are attributed in [NOTICE](../NOTICE.md) and [References](REFERENCES.md). |
 | Unverified assumptions | Claude model id and prices taken from Anthropic's model table cached 2026-11-03; must be re-confirmed before enabling. Cloud free-tier terms not checked. |
 | Incomplete features | LLM fallback for intent/parameter extraction implemented in the provider but not wired (no measured need); hosted deployment; managed database for a multi-instance ledger; dependency scanning. |
 | Technical risks | SQLite ledger on an ephemeral, multi-instance container would enforce budgets per instance; mitigation: single instance or managed DB. |
 
 ## Next phase
 
-1. Owner decisions: model (Opus 5.5 vs Haiku 5.5) and API key; Git remote; whether to deploy (paid services).
-2. With a key: run dev evaluation with the real provider, score answers with the human rubric, record as EXP-004.
-3. Push to a remote, let CI run (tests, notebook, Docker smoke test), then trigger the Pages workflow.
-4. Deploy the API (single instance first), set `EIW_TOKEN_SECRET`, `EIW_CORS_ORIGINS`, and point `frontend/config.js` at it.
+Portfolio Release Owner Acceptance covers the public site. Development resumes with the existing WP1 acceptance and WP2 work. Paid model evaluation requires the WP3 Owner Cost Approval Gate. Hosted identity and API deployment remain later development work.
 
 ## How to reproduce
 

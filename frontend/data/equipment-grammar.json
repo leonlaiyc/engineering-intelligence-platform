@@ -1,0 +1,19 @@
+{
+  "tool": "(?:\\b(?:tool|equipment)(?:[\\s_:#-]+|(?=[abc]\\b))(?![\\s_:#-]|(?:data|operational|operating|performance|production|output|records?|metrics?|status|utilization|statistics|history|diagnostics|information|details|for|from|over|during|in|past|last|previous|next|tool|equipment|to|is|and|or)\\b)|(?:機台|設備|機器)\\s*)([a-z0-9]+)\\b|\\b([a-z])\\s*(?:機台|設備|機(?!台|器))",
+  "toolList": "@\\s*(?:[,/&、+]|and\\b|or\\b|和|與|及|或|到|至|[-–—~])\\s*([a-z0-9]+)\\b",
+  "toolAlias": "(?:[a-z][a-z0-9]{0,3}|[0-9]+)",
+  "unit": "(?:days?\\b|d\\b|weeks?\\b|months?\\b|天|日|週|周|星期|禮拜|個月)",
+  "periodAlias": "(?:\\b(?:last|past|previous)\\s+(?:week|month)\\b|\\b(?:a week|a month|fortnight)\\b|上週|上周|上個月|近一月)",
+  "periodJoin": "(?:and\\b|or\\b|to\\b|through\\b|至|到|或|和|及|與|[,/、~–—-])",
+  "ambiguousPeriod": "\\b(?:between|up to|less than|at least|at most|more than)\\b|不超過|至少|最多|以上|以下",
+  "unsupportedTime": "\\b(?:after|before|next|coming|future|tomorrow|today|yesterday|ending|starting|until|since|as of|ago|calendar|current|this week|this month|from(?!\\s*@)|by|through)\\b|\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?\\s+\\d{1,2}\\b|(?:\\d{4}[-/.]\\d{1,2}(?:[-/.]\\d{1,2})?|\\d{1,2}[-/]\\d{1,2})|(?:明天|今天|昨天|昨日|未[來来]|接下[來来]|下(?:一|個|个)?(?:週|周|月)|截止|截至|起算|開始|結束|當天|前的|天前|天後|天后|日後|日期|自\\s*\\d|\\d+\\s*[年月])",
+  "recordTerms": "\\b(?:data|dataset|records?|historical|kpis?|csv|diagnostics|output|performance|productivity|throughput|utili[sz]ation|uptime|downtime|operations?|metrics?|reports?|trends?|wafers?)\\b|數據|資料|產出|產能|效能|表現|稼動|營運|生產力|指標|報表|狀況|趨勢|生產紀錄",
+  "metricFragment": "^(?:@\\s*)?(?:pressure|valve|throughput|performance|output|壓力|腔壓|節流閥|產出)\\s*[?。.!]*$",
+  "knowledgeAction": "\\b(?:explain|describe|define|why|how|what)\\b|如何|為何|為什麼|什麼|怎麼|原理|解釋|說明",
+  "knowledgeTopic": "\\b(?:plasma etch\\w*|reactive.ion etch\\w*|throttle.valve|chamber pressure)\\b|電漿蝕刻|等離子蝕刻|節流閥|腔體?壓",
+  "clauses": "\\s*(?:[;；。?!！？+\\n]|(?:\\band\\b|[,，])\\s*(?=(?:then\\s+|please\\s+|can you\\s+)*(?:provide|show|get|retrieve|download|export|explain|describe|tell|give|what|how|compare|tool|equipment)\\b)|(?:並且?|以及|同時|再(?=查|說|解釋|提供)))\\s*",
+  "diagnosis": "\\b(?:root cause|diagnos\\w*\\s+(?:the|a|tool|equipment|why)|why\\b.*\\b(?:fail\\w*|fault|broke|down)\\b|why\\b.*\\b(?:output|production|throughput|productivity)\\b.*\\b(?:fell|drop\\w*|declin\\w*|slow\\w*)\\b)|根因|故障原因|(?:為什麼|為何|怎麼).*(?:故障|異常|變慢|下降)|診斷.*故障",
+  "context": "^(?:the )?customer reported (?:a )?decline in productivity for\\s+@\\s*\\.\\s*(?=please\\b|provide\\b|show\\b)",
+  "requestWords": "\\b(?:a|an|please|pls|can|could|you|would|show|me|provide|give|get|retrieve|pull|fetch|display|summari[sz]e|report|operat(?:ing|ional|ion|ions)|production|equipment|historical|data|dataset|records?|output|throughput|availability|utili[sz]ation|productivity|performance|metrics?|kpis?|status|trends?|wafer|wafers|pressure|stability|diagnostics|for|the|its|of|over|during|in|past|last|previous|and|has|been|performing|how|what|was|were)\\b|請|幫我|給我|整理|提供|查看|查詢|取得|顯示|過去|最近|近|的|設備|機台|營運|運轉|生產|歷史|資料|數據|紀錄|產出|稼動|狀況|趨勢|效能|產能|表現|指標|如何|和|與|及",
+  "punctuation": "[@\\s,，.!?。！？'’]"
+}

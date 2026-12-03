@@ -1,52 +1,68 @@
-import { E, L, badge, recorded, p, title, link, list, detail, section, flow, table, timeline, fmt, delta, dl, etchingFigure, pressureFigure, repo, source } from "./ui.js";
+import { E, L, badge, recorded, p, title, link, list, detail, section, flow, table, dl, etchingFigure, pressureFigure, repo, source, specification } from "./ui.js";
 
 const actions = (...items) => '<div class="actions">' + items.join("") + '</div>';
 const card = (name, body, cta) => '<article class="panel open-card"><h3>' + E(name) + '</h3>' + p(body) + cta + '</article>';
 const btn = (href, text, primary = false) => link(href, text, "button" + (primary ? " primary" : ""));
 const panel = content => '<div class="panel stack">' + content + '</div>';
 
-export function overview({ findings: a }, sample) {
-  const { baseline_mean: baseline, window_mean: current } = a.step1;
-  const hero = '<section aria-labelledby="overview-title" class="hero"><div><p class="eyebrow">' +
-    E(L("Plasma etching · Chamber pressure control", "電漿蝕刻 · 腔體壓力控制")) +
-    '</p><h1 id="overview-title">' + E(L("Investigate equipment performance with evidence.", "用證據調查設備效能。")) +
-    '</h1><p class="lead">' + E(L("Find cited engineering explanations and retrieve the operating data you need to investigate a production change.",
-      "遇到設備產出變化時，可以先查電漿蝕刻與腔壓控制的公開資料，再取得設備紀錄，找出值得追查的現象。")) + '</p>' +
-    actions(btn("#demo", L("Try the Demo", "試用 Demo") + " →", true), btn("#case-study", L("Explore the Case Study", "閱讀分析案例"))) + '</div>' +
-    '<div class="hero-chart"><p class="eyebrow">' + E(L("Tool C · Recorded case study", "Tool C · 錄製分析案例")) +
-    '</p><h2>' + E(L("The productivity decline", "產出下降")) + '</h2><div class="hero-stat"><span>' +
-    E(fmt(baseline, 0) + " → " + fmt(current, 0)) + '</span><small>' + E(L("wafers/day", "片／日")) + '</small></div>' +
-    '<div class="muted">' + E(delta((current - baseline) / baseline) + L(" against the historical baseline", " 對歷史基準")) + '</div>' +
-    (sample ? timeline(sample.daily, a.window.start, L("Daily output · synthetic data", "每日產出 · 合成資料"), true) : "") +
-    '</div></section>';
-  return hero + '<div class="meta-strip"><span><strong>' + E(L("Dataset", "資料集")) + '</strong> · ' +
-    E(L("Synthetic equipment data", "合成設備資料")) + '</span><span><strong>' + E(L("Demo modes", "展示模式")) +
-    '</strong> · ' + E(L("Prototype and Recorded", "原型與錄製")) + '</span>' + link(repo, L("View GitHub", "查看 GitHub") + " ↗") + '</div>' +
-    '<h2 class="section-title">' + E(L("Two assistants for the investigation", "兩個協助調查的助理")) + '</h2><div class="split">' +
-    card(L("Engineering Knowledge Assistant", "工程知識助理"), L("Ask about plasma etching or chamber pressure. Review the answer, supporting evidence and original references.",
-      "可以詢問電漿蝕刻或腔壓控制的原理，並從回答附上的引用查閱原文。"), link("#demo", L("Open knowledge assistant", "開啟知識助理") + " →")) +
-    card(L("Equipment Data Assistant", "設備資料助理"), L("Retrieve a synthetic operating-data package for Tool A, B or C. Compare history and download chamber-day data.",
-      "選擇 Tool A、B 或 C，查看指定期間的合成資料，與歷史表現比較。也可下載按腔體和日期整理的 CSV。"), link("#equipment", L("Open equipment data assistant", "開啟設備資料助理") + " →")) + '</div>' +
-    section(L("From customer report to recommendation", "從客戶回報到改善建議"), flow([
-      [L("Customer reports a decline", "客戶回報產出下降"), L("Tool C, last seven days", "Tool C 最近七天")],
-      [L("Retrieve operations data", "取得營運資料"), L("Output, states, recipes and sensor summaries", "產出、狀態、配方與感測器摘要")],
-      [L("Investigate in parallel", "從兩條路徑調查"), L("Engineering knowledge + independent analytics", "工程知識＋獨立分析")],
-      [L("Present findings", "提出發現"), L("Make recommendations and define follow-up checks", "排序建議並規劃驗證")]
-    ]));
+export function overview() {
+  return '<section class="hero" aria-labelledby="overview-title"><div>' +
+    '<h1 id="overview-title">' + E(L("How I use AI and data to investigate engineering problems",
+      "我如何運用 AI 與資料分析協助工程問題調查")) + '</h1><p class="lead">' +
+    E(L("I designed and built an AI engineering assistant to help engineers find technical answers they can trace to their sources and analysts quickly get the equipment data they need.",
+      "我設計並實作一套 AI 工程助理，協助工程師查詢有來源的技術知識，並讓分析師能快速取得分析所需的設備資料。")) +
+    '</p><p class="lead">' + E(L("In a simulated semiconductor equipment case, I start with an engineer’s report, break down the possible causes, test my hypotheses and use the results to recommend next steps.",
+      "以半導體設備作為模擬情境，從工程師的回報出發，拆解問題的可能原因、檢驗假設，再根據數據結果提出後續建議。")) + '</p>' +
+    actions(btn("#demo", L("Try the demo", "操作 Demo"), true), btn("#case-study", L("Read the case study", "閱讀分析案例"))) +
+    '</div></section>' +
+    section(L("One assistant for two kinds of work", "一個工程助理，兩種查詢能力"),
+      '<div class="split">' +
+      card(L("Find engineering knowledge", "查詢工程知識"), L("Find reliable technical information quickly and trace it back to the original sources.",
+        "快速取得可靠的技術資訊，並可追溯原始來源。"), "") +
+      card(L("Prepare equipment data", "整理設備資料"), L("Bring equipment records and statistical metrics together automatically, so analysts spend less time preparing data and can start investigating sooner.",
+        "自動整合設備資料與統計指標，減少資料準備時間，加快分析流程。"), "") + '</div>') +
+    section(L("Project context", "專案情境"),
+      p(L("The case starts with a common problem. An engineer notices a drop in output and wants to find out why.",
+        "案例從一個常見問題開始：工程師發現產出減少，想找出原因。")) +
+      actions(btn("#case-study", L("Follow the investigation", "跟著案例看調查過程")))) +
+    section(L("Explore the project", "專案展示內容"),
+      '<ul class="showcase">' + [
+        ["#demo", L("Interactive demo", "互動 Demo"), L("Ask a question to get engineering knowledge or equipment data within the supported scope.",
+          "直接提出問題，即可取得支援範圍內的工程知識與設備資料。")],
+        ["#case-study", L("Analytics case study", "分析案例"), L("Follow an investigation from the initial problem through data-driven hypothesis testing to recommendations.",
+          "展示如何從實際問題出發，運用資料檢驗假設並提出改善建議。")],
+        ["#architecture", L("System architecture", "系統架構"), L("See how I designed knowledge retrieval, data processing, access control and cost controls.",
+          "了解我如何設計知識檢索、資料處理、權限管理及成本控制。")],
+        ["#evaluation", L("Evaluation and continuous improvement", "評估與持續改善"), L("See how I measure system quality, identify problems and use test results to improve the system.",
+          "了解我如何評估系統品質、找出問題，並根據測試結果持續改善。")]
+      ].map(([href, label, description]) => '<li><h3>' + link(href, label) + '</h3>' + p(description) + '</li>').join("") +
+      '</ul>' + actions(link("#improvement", L("View the improvement work", "查看持續改善紀錄")), link(repo, L("View the GitHub repository", "查看 GitHub 專案") + " ↗")));
 }
 
 export function architecture() {
-  return title(L("System architecture", "系統架構"), L("How the local API processes requests and what this static demo shows.", "本機 API 如何處理請求，以及靜態 Demo 如何展示兩個助理。")) +
+  return title(L("System architecture", "系統架構"), L("How the local API processes requests and what this static demo shows.", "本機 API 如何處理請求，以及靜態 Demo 如何用同一入口展示知識與設備資料。")) +
     section(L("End-to-end workflow", "端到端流程"), panel(
-      flow([[L("User → Frontend","使用者 → 前端"),L("Question, role and output language","問題、角色與輸出語言")],
-        [L("Shared checks","共用檢查"),L("FastAPI validates input and signed session, checks authorization and request limits, then routes by intent.","FastAPI 驗證輸入與簽章權杖、檢查權限及請求額度，再依意圖分流。")]]) +
-      '<div class="split"><div class="notice"><strong>' + E(L("Knowledge Service", "知識服務")) + '</strong>' +
-      p(L("RAG → authorized evidence → offline mock generation","RAG → 授權證據 → 離線 Mock 生成")) + '</div><div class="notice"><strong>' +
-      E(L("Data Service", "資料服務")) + '</strong>' + p(L("Fixed SQL → Python descriptive statistics → data package","固定 SQL → Python 描述統計 → 資料包")) + '</div></div>' +
-      flow([[L("Response validation","回應驗證"),L("Citation IDs or data quality status","引用識別或資料品質狀態")],
-        [L("Response + local logging","回應與本機日誌"),L("Response codes, latency and optional feedback","回應碼、延遲與選填回饋")]]) +
-      p(L("The API, local RAG pipeline and SQL service are implemented in the repository. This preview uses a prototype adapter for knowledge and recorded data for equipment. Managed gateway and production deployment are pending.",
-        "專案已實作本機 API、RAG 與 SQL 資料服務。靜態頁面的知識助理使用預先撰寫的回答，設備助理讀取預存資料包。代管閘道與正式部署仍待驗證。")))) +
+      flow([
+        [L("Unified input", "統一輸入入口"), L("One question and an answer language", "輸入一個問題並選擇回答語言")],
+        [L("Input, session and rate checks", "輸入、工作階段與速率檢查"),
+          L("FastAPI validates input and signed sessions, then checks request limits.", "FastAPI 驗證輸入與簽章權杖，再檢查請求額度。")],
+        [L("Intent classification", "意圖辨識"), L("Rules identify the function. The browser prototype also asks users to split mixed requests.",
+          "先以規則判斷要使用的功能。瀏覽器原型也會請使用者分開送出混合意圖。")],
+        [L("Function authorization", "功能授權"), L("Check the routed capability against role permissions.", "依分流結果檢查角色是否有使用權限。")],
+        [L("Applicable parameter validation", "依功能驗證參數"),
+          L("Validate the equipment ID and historical lookback before retrieval.", "取得設備資料前，驗證機台代碼與歷史回溯天數。")]
+      ]) +
+      '<div class="split"><div class="notice"><strong>' + E(L("Knowledge pipeline", "知識流程")) + '</strong>' +
+      p(L("ACL-filtered retrieval, evidence check, RAG context and generation.", "依 ACL 檢索、檢查證據、建立 RAG 脈絡並生成回答。")) +
+      '</div><div class="notice"><strong>' + E(L("Equipment pipeline", "設備資料流程")) + '</strong>' +
+      p(L("Fixed SQL, Python calculations, data quality, package and CSV.", "以固定 SQL 取數、用 Python 計算與檢查資料品質，提供資料包及 CSV。")) + '</div></div>' +
+      flow([
+        [L("Validate and render the response", "驗證並呈現回應"),
+          L("Check citations and attach images, or render charts and data quality for an equipment package.", "核對引用並附上圖片，或呈現設備資料圖表及品質資訊。")],
+        [L("Logging and evaluation", "記錄與評估"), L("Local response codes, latency, feedback and offline evaluation.", "記錄本機回應碼、延遲及回饋，供離線評估使用。")]
+      ]) +
+      p(L("In Local Live, the API routes the original question and validates equipment requests before running SQL and Python. Knowledge requests use the prepared Prototype answers. The static site uses Recorded equipment packages.",
+        "本機即時模式由 API 判斷原始問句，驗證設備查詢後執行 SQL 與 Python。知識問句使用預寫的原型回答；靜態網站使用預存設備資料包。")))) +
     section("RAG Pipeline", panel(flow([
       [L("Source documents and images","文件與圖片"),L("Public source manifest and reviewed captions","公開來源清單與人工審閱圖說")],
       [L("Parsing","解析"),L("PDF extraction and OCR repairs","PDF 抽取與 OCR 修正")],
@@ -55,15 +71,16 @@ export function architecture() {
       [L("Vector index","向量索引"),L("Versioned NumPy cosine search","有版本的 NumPy 餘弦搜尋")],
       [L("Permission-aware retrieval","權限感知檢索"),L("Mask inaccessible chunks before scoring","計分前排除無權限片段")],
       [L("Context construction","建立脈絡"),L("Rank evidence and gate weak results","排序證據並擋下弱證據")],
+      [L("Budget reservation", "預留預算"), L("Reserve in the local SQLite ledger before generation.", "生成前先透過本機 SQLite 帳本預留預算。")],
       [L("LLM generation","LLM 生成"),L("Offline mock verified; real provider pending","離線 Mock 有紀錄；真實模型待驗證")],
-      [L("Citation validation → answer","引用驗證 → 回答"),L("Check cited IDs against the provided evidence","比對引用 ID 與提供的證據")]
+      [L("Citation validation → answer","引用驗證 → 回答"),L("Check cited IDs and attach authorized images and references","核對引用 ID，再附上授權圖片和來源")]
     ]))) +
     section(L("Data pipeline","資料流程"), panel(flow([
       L("Natural-language request","自然語言請求"), L("Parameter extraction","擷取參數"), L("Validation","驗證"),
       L("Fixed SQL query","固定 SQL 查詢"), L("Data integration","整合資料"), L("Python descriptive statistics","Python 描述統計"),
       L("Data quality checks","資料品質檢查"), L("Visualization and export","圖表及匯出")
-    ]) + p(L("All equipment statistics are calculated with fixed SQL and Python. The recorded snapshots are produced by that service.",
-      "服務用固定的 SQL 查詢取得設備資料，再用 Python 計算指標。後端離線時，仍能在這個 Demo 查看事先保存的查詢結果。")))) +
+    ]) + p(L("Local Live computes statistics from the synthetic SQLite snapshot on each query. CSV export uses the accepted result and sandbox session. Choose Recorded to browse saved snapshots when offline.",
+      "本機即時模式每次都從合成 SQLite 快照計算指標。CSV 綁定已接受的結果與沙盒工作階段。離線時可選擇預存模式查看快照。")))) +
     section(L("Governance","治理"), table([L("Control","機制"),L("Repository behavior","Repository 行為"),L("Public demo","公開 Demo")], [
       [L("Function authorization","功能授權"), L("A server-issued HMAC token determines function access.","伺服器簽發 HMAC 權杖，並依角色開放對應功能。"), L("Prototype role switch","原型角色切換")],
       [L("Document authorization","文件授權"), L("Filter by ACL before scoring and check image access separately.","檢索計分前先依 ACL 篩選文件，讀取圖片時也會檢查權限。"), L("Public role-play exercise","以公開教材演練權限")],
@@ -73,9 +90,9 @@ export function architecture() {
       [L("Error handling","錯誤處理"), L("Structured response codes and fallback link","回傳結構化代碼並提供替代入口"), L("Interactive prototype and saved fallback","可操作的原型與預存範例")],
       [L("Logging and feedback","日誌與回饋"), L("Local request metadata and feedback files","在本機保存請求中繼資料與回饋"), L("Saved test traffic and session feedback","預存測試流量與當次回饋")]
     ], L("Local controls and demo behavior","本機管控與 Demo 行為")) +
-    p(L("These values are development defaults. Personal token limits are represented by sandbox sessions. Account policy and paid-provider budgets still need validation.",
-      "表中的數字是開發預設值。個人 Token 限制目前以沙盒工作階段模擬，正式帳號政策及付費模型預算仍待驗證。")) +
-    actions(link(source("docs/TECHNICAL_DESIGN.md"), L("Technical design","技術設計") + " ↗"))) +
+    p(L("These values are development defaults. The local service tracks personal token limits through simulated sessions. Account policy and paid-provider budgets still need validation.",
+      "表中的數字是開發預設值。本機服務以模擬工作階段追蹤個人 Token 用量，正式帳號政策及付費模型預算仍待驗證。")) +
+    actions(link(specification("TECHNICAL_DESIGN.md#8-usage-and-budget-design"), L("Technical design","技術設計") + " ↗"))) +
     section(L("Hosted API and self-hosted comparison","代管 API 與自行部署比較"), table(
       [L("Dimension","比較面向"), L("Hosted API","代管 API"), L("Self-hosted","自行部署")], [
         [L("Cost basis","成本基礎"), L("Per-token charges and request volume","按 Token 單價及請求量估算"), L("GPU time, utilization and operations","估算 GPU 時數、使用率與維運成本")],
@@ -97,8 +114,11 @@ export function evaluation(site) {
     v.rows.filter(row => row.metric.startsWith(category + ":")).map((row, i) =>
       [L(row.metric.split(": ")[1], labels[i]), ...row.values]), caption);
   return title(L("Evaluation","評估"), L("Read the denominators, definitions and limits behind the offline results.", "查看離線結果的分母、定義與限制。")) +
-    section(L("Evaluation design","評估設計"), panel(p(L("Four core knowledge questions appear in multiple paraphrases. Development examples include English, Traditional Chinese and mixed inputs. A held-out split and deterministic regression tests serve different purposes.",
-      "我們把四個知識問題改寫成多種問法。開發集包含英文、繁體中文與混合輸入。保留集用來檢查未參與調整的題目，回歸測試則用已知的輸入與預期結果確認行為。")) +
+    section(L("Unified assistant regression", "統一助理回歸驗證"), p(L(
+      "Browser checks cover the Local Live equipment API, result-bound CSV, and the Prototype and Recorded interactions. The saved RAG held-out results below evaluate the offline knowledge pipeline.",
+      "瀏覽器測試涵蓋本機即時設備 API、結果綁定的 CSV，以及原型與預存模式。下方的 RAG 保留集成績評估離線知識流程。"))) +
+    section(L("Evaluation design","評估設計"), panel(p(L("I rewrote the four core knowledge questions in several forms. Development examples include English, Traditional Chinese and mixed inputs. A held-out split and deterministic regression tests serve different purposes.",
+      "我把四個知識問題改寫成多種問法。開發集包含英文、繁體中文與混合輸入。保留集用來檢查未參與調整的題目，回歸測試則用已知的輸入與預期結果確認行為。")) +
       p(L("Offline Mock Provider · mock-extractive-v1. Dev has 14 knowledge cases, held-out has 10. Each run has 6 equipment cases.",
       "評估使用離線 Mock Provider（mock-extractive-v1）。開發集有 14 筆知識案例，保留集有 10 筆。每次評估另有 6 筆設備案例。")))) +
     section(L("Knowledge retrieval and generation","知識檢索與生成"), badge(recorded()) +
@@ -112,7 +132,7 @@ export function evaluation(site) {
       ]))) +
     section(L("Data accuracy","資料正確性"), metrics("Data", dataMetrics, L("Equipment evaluation results","設備資料評估結果")) +
       p(L("Parameter exact match checks tool and days. Numeric match checks outputs against independent SQL. Deterministic service tests separately check export consistency and completeness flags.",
-        "我們核對助理解析出的機台與天數，再用另一組 SQL 查詢核對產出數字。回歸測試也會比對 CSV 與畫面資料，並檢查服務是否標示缺漏。"))) +
+        "我核對助理解析出的機台與天數，再用另一組 SQL 查詢核對產出數字。回歸測試也會比對 CSV 與畫面資料，並檢查服務是否標示缺漏。"))) +
     section(L("Authorization","授權"), panel(list([
       L("Local tests cover role matrix, signature and expiry validation, and endpoint access without a valid token.","本機測試涵蓋角色矩陣、簽章、到期驗證及無有效權杖時的端點存取。"),
       L("Permissions are checked before retrieval scoring and image access. SQLite budget tests exercise concurrent reservations.","系統在計算檢索分數及提供圖片前會先檢查權限。多筆請求同時進來時，測試會確認 SQLite 的總預留金額是否仍在預算內。"),
@@ -124,7 +144,7 @@ export function evaluation(site) {
       p(L("Track input/output tokens, cost per request, cost per correct answer, mean and P95 latency, and comparisons between real models.",
         "接入真實模型後，會比較輸入與輸出的 Token 數、每次請求及每次正確回答的成本，以及平均延遲與 P95 延遲。")) +
       p(L("The monitoring page shows historical, local mock latency and estimated token counts.", "持續改善區展示本機 Mock 歷史延遲與估計 token。")) +
-      actions(link(source("docs/EVALUATION_SPECIFICATION.md"),L("Evaluation specification","評估規格") + " ↗"),
+      actions(link(specification("EVALUATION_SPECIFICATION.md#7-owner-acceptance-traceability"),L("Evaluation specification","評估規格") + " ↗"),
         link(source("evaluation/results/release_v1_heldout.json"),L("Held-out artifact","保留集原始結果") + " ↗"),
         link("#improvement",L("Local monitoring","本機監測")))));
 }
@@ -229,18 +249,18 @@ export function references(site, evidence, dictionaryOpen) {
       actions(link(source("knowledge/images/pressure_control_loop.svg"), L("Schematic source","示意圖原始檔") + " ↗"))) +
       panel(p(L("The case-study plots use synthetic data and come from the executed notebook.", "案例中的圖表由 Notebook 執行產生，使用的是合成設備資料。")) +
         actions(link("./case-study/notebook.html", L("Notebook image source","Notebook 圖表來源") + " ↗"),link(source("LICENSE"),"MIT ↗"))) + '</div>') +
-    section(L("Synthetic dataset","合成資料集"), p(L("The seeded generator simulates 60 days of state, wafer runs, recipe mix, equipment events and pressure summaries for Tools A, B and C, with two chambers per tool. It injects controlled shifts and data gaps. Wafers do not cross midnight in the simulation.",
-      "資料生成器用固定亂數種子，模擬 Tool A、B、C 各兩個腔體、共 60 天的設備狀態、晶圓處理、配方組合、事件及壓力摘要。模擬包含預先設定的變化與資料缺口，並假設每片晶圓都在同一天完成處理。")) +
+    section(L("Synthetic dataset","合成資料集"), p(L("The seeded generator simulates 60 days of state, wafer runs, recipe mix, equipment events and pressure summaries for Tools A, B and C, with two chambers per tool. It injects controlled shifts and data gaps.",
+      "資料生成器用固定亂數種子，模擬 Tool A、B、C 各兩個腔體、共 60 天的設備狀態、晶圓處理、配方組合、事件及壓力摘要。模擬包含預先設定的變化與資料缺口。")) +
       detail(L("Data dictionary and export definitions","資料字典與匯出欄位定義"), table(
         [L("Column","欄位"),L("Type","型別"),L("Unit","單位"),L("Definition","定義")],
         evidence.dictionary.map(([id, type, unit, meaning]) => [id, type, L(unit, unitsZh[unit] ?? unit), L(meaning, dictionaryZh[id] ?? meaning)]),
         L("CSV data dictionary","CSV 資料字典")), dictionaryOpen) +
-      actions(link(source("docs/DATA_SPECIFICATION.md"),L("Data generation methodology","資料生成方法") + " ↗"),
+      actions(link(specification("DATA_SPECIFICATION.md#5-simulation-model"),L("Data generation methodology","資料生成方法") + " ↗"),
         link(source("backend/workbench/data/generator.py"),L("Generator source","生成器原始碼") + " ↗"))) +
     section(L("Project limitations","專案限制"), panel(list([
       L("Small public corpus confined to plasma etching and chamber pressure control.","公開語料量小，知識範圍為電漿蝕刻設備與腔壓控制。"),
       L("All operational data is synthetic. Real fabrication equipment validation is pending.","所有營運資料均為合成，仍待真實製程設備驗證。"),
-      L("Public sandbox role switching is a prototype. The repository implements signed local sandbox tokens.","公開沙盒角色切換是原型，Repository 有本機沙盒簽章權杖。"),
+      L("The website simulates role switching. The repository implements signed local sandbox tokens.","網站可切換模擬角色，本機 API 則使用簽章權杖。"),
       L("Recorded local runs used the mock provider. Real-provider evaluation and production deployment remain pending.","本機錄製使用 Mock Provider；真實模型評估與正式部署仍待完成。")
-    ]) + actions(link(source("docs/REFERENCES.md"), L("Source manifest and license notes","來源清單與授權備註") + " ↗"))));
+    ]) + actions(link(specification("REFERENCES.md#knowledge-sources-used"), L("Source manifest and license notes","來源清單與授權備註") + " ↗"))));
 }
