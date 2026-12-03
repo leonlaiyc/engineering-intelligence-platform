@@ -2,6 +2,39 @@
 export const E = (value) => String(value ?? "").replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 export const state = { lang: "en", role: "viewer", output: "auto", requests: 8, scenario: "normal" };
+const languagePreference = "eip-ui-language";
+
+function interfaceLanguage(value) {
+  if (value === "en") return "en";
+  if (value === "zh-TW" || value === "zh-Hant") return "zh-Hant";
+  return undefined;
+}
+
+export function initialInterfaceLanguage() {
+  const requested = interfaceLanguage(new URLSearchParams(location.search).get("lang"));
+  if (requested) return requested;
+  try {
+    return interfaceLanguage(window.localStorage.getItem(languagePreference)) ?? "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function rememberInterfaceLanguage(value) {
+  const lang = interfaceLanguage(value);
+  if (!lang) return;
+  const publicLang = lang === "zh-Hant" ? "zh-TW" : "en";
+  const url = new URL(location.href);
+  url.searchParams.set("lang", publicLang);
+  history.replaceState(history.state, "", url);
+  try {
+    window.localStorage.setItem(languagePreference, publicLang);
+  } catch {
+    // The URL still carries the preference when browser storage is unavailable.
+  }
+  return lang;
+}
+
 export const L = (en, zh) => state.lang === "en" ? en : zh;
 export const copy = (en, zh, lang) => lang === "zh-Hant" ? zh : en;
 export const repo = "https://github.com/leonlaiyc/engineering-intelligence-platform";

@@ -1,4 +1,5 @@
 ﻿import { $, E, L, state, title, p, list, link, table, detail, badge, prototype, recorded, json } from "./ui.js";
+import { initialInterfaceLanguage, rememberInterfaceLanguage } from "./ui.js";
 import { questions, restrictedQuestion, weakQuestion, classifyKnowledge, knowledgeResult, knowledgeMode, recordedKnowledge } from "./knowledge-demo.js";
 import { parseEquipment, loadPackage, equipmentResult, download } from "./equipment-demo.js";
 import { overview, architecture, evaluation, improvement, references } from "./pages.js";
@@ -42,7 +43,6 @@ function nav(active) {
   $("#skip").textContent = L("Skip to main content", "跳至主要內容");
   $("#ui-label").textContent = L("Interface language", "介面語言");
   $("#footer-note").textContent = L("Synthetic equipment data · Local demo", "合成設備資料 · 本機 Demo");
-  document.documentElement.lang = state.lang;
 }
 
 function currentRoute() {
@@ -401,9 +401,20 @@ main.addEventListener("click", event => {
     }
   }
 });
-$("#ui-lang").addEventListener("change", event => {
-  state.lang = event.target.value;
-  if (articleData) render();
+const languageSelector = $("#ui-lang");
+function applyInterfaceLanguage(lang) {
+  state.lang = lang;
+  languageSelector.value = lang;
+  document.documentElement.lang = lang;
+}
+
+applyInterfaceLanguage(initialInterfaceLanguage());
+languageSelector.addEventListener("change", () => {
+  const lang = rememberInterfaceLanguage(languageSelector.value);
+  if (lang) {
+    applyInterfaceLanguage(lang);
+    if (articleData) render();
+  }
 });
 window.addEventListener("hashchange", () => {
   if (!articleData) return;
