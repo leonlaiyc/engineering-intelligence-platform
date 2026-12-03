@@ -29,7 +29,8 @@ The preview uses the same Prototype interactions and Recorded examples as the po
 | **Engineering Knowledge Assistant** | Permission-aware RAG over three public sources and two images for four questions on plasma etching and chamber pressure control. Answers cite retrieved, authorised evidence or say the evidence is insufficient. English, Traditional Chinese, mixed. | Public: Prototype answers. Local: offline retrieval and mock-provider evaluation. |
 | **Equipment Data Assistant** | "Provide operational data for Tool X over the past N days" (A-C, 1-30 days) -> deterministic data package: KPIs, historical/chamber/fleet comparisons, diagnostic data, data quality, charts, CSV export, data dictionary. | Public: 90 Recorded tool and period combinations. |
 | **Analytics case study** | Tool C productivity decline, investigated in a parameterised notebook with six evidence-led steps; compared with the simulation ground truth only at the end. | Implemented |
-| Shared | Sandbox roles (Viewer / Engineer / Analyst), signed tokens, rate limits, atomic LLM budget, bilingual error templates, structured logs, feedback, monitoring report, evaluation harness. | Implemented |
+| Shared | Sandbox roles (Viewer / Engineer / Analyst), signed tokens, rate limits, bilingual error templates, structured logs, feedback, monitoring report, evaluation harness. | Implemented |
+| LLM budget | Atomic budget reservation mechanism exists. Real-provider retry accounting awaits verification. End-to-end hard budget enforcement remains under development. | Partial |
 | Deployment | Dockerfile, GitHub Actions (tests, notebook, evaluation, Docker smoke test), manual GitHub Pages workflow. | Static portfolio on GitHub Pages. FastAPI and Docker are local development entry points. |
 
 ## Quick start (Windows PowerShell or bash)
@@ -63,8 +64,8 @@ The knowledge index (`knowledge/index/`) is committed; to rebuild it from the or
 .venv/Scripts/python scripts/build_demo_snapshots.py                # recorded equipment packages and chamber-day rows
 ```
 
-To use a real model: install credentials for the Anthropic SDK, set `[llm] provider = "anthropic"` (or
-`EIW_LLM__PROVIDER=anthropic`), confirm the price settings in `config/settings.toml`, and re-run the evaluation.
+Mock is the default provider. Real-provider integration and cost governance remain under development.
+Enable a paid model only after WP3 safety and cost-governance checks are complete and the Owner has approved activation.
 
 ## Repository layout
 
