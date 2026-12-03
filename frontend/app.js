@@ -1,4 +1,5 @@
 ﻿import { $, E, L, copy, state, title, p, list, link, table, detail, badge, recorded, responseCode, json } from "./ui.js";
+import { initialInterfaceLanguage, rememberInterfaceLanguage } from "./ui.js";
 import { questions, restrictedQuestion, weakQuestion, knowledgeResult, recordedKnowledge, classifyKnowledge } from "./knowledge-demo.js";
 import { parseEquipment, loadPackage, equipmentResult, download, saveCsv } from "./equipment-demo.js";
 import { normalize } from "./equipment-params.js";
@@ -50,7 +51,6 @@ function nav(active) {
   $("#nav").ariaLabel = L("Main navigation", "主要導覽");
   $("#skip").textContent = L("Skip to main content", "跳至主要內容");
   $("#ui-label").textContent = L("Interface language", "介面語言");
-  document.documentElement.lang = state.lang;
 }
 
 function currentRoute() {
@@ -603,9 +603,20 @@ main.addEventListener("click", async event => {
     }
   }
 });
-$("#ui-lang").addEventListener("change", event => {
-  state.lang = event.target.value;
-  if (articleData) render();
+const languageSelector = $("#ui-lang");
+function applyInterfaceLanguage(lang) {
+  state.lang = lang;
+  languageSelector.value = lang;
+  document.documentElement.lang = lang;
+}
+
+applyInterfaceLanguage(initialInterfaceLanguage());
+languageSelector.addEventListener("change", () => {
+  const lang = rememberInterfaceLanguage(languageSelector.value);
+  if (lang) {
+    applyInterfaceLanguage(lang);
+    if (articleData) render();
+  }
 });
 window.addEventListener("hashchange", () => {
   if (!articleData) return;

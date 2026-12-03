@@ -5,7 +5,7 @@
 [![CI on main](https://github.com/leonlaiyc/engineering-intelligence-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/leonlaiyc/engineering-intelligence-platform/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Explore the interactive project demo →](https://leonlaiyc.github.io/engineering-intelligence-platform/#demo)**
+**[Explore the interactive project demo →](https://leonlaiyc.github.io/engineering-intelligence-platform/#demo)** · **[繁體中文 Demo →](https://leonlaiyc.github.io/engineering-intelligence-platform/?lang=zh-TW#demo)**
 
 **[Explore the equipment productivity investigation →](https://leonlaiyc.github.io/engineering-intelligence-platform/#case-study)**
 
